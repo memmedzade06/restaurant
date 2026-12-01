@@ -60,7 +60,7 @@
                         <div class="fw-bold mt-3 mb-2">Kimə</div>
                         @foreach ($audiences as $key => $a)
                             <label class="broadcast-audience">
-                                <input type="radio" name="audience" value="{{ $key }}" data-count="{{ $a['count'] }}" data-channels='@json($a['channels'])' @checked(old('audience', 'all') === $key)>
+                                <input type="radio" name="audience" value="{{ $key }}" data-count="{{ $a['count'] }}" data-channels='@json($a['channels'])' data-allowed='@json($a['allowed'])' @checked(old('audience', 'all') === $key)>
                                 <span><b>{{ $a['label'] }}</b> <span class="badge bg-secondary ms-1">{{ $a['count'] }} nəfər</span>
                                     <small class="d-block text-muted">{{ $a['hint'] }}</small></span>
                             </label>
@@ -152,13 +152,26 @@
         var r = form.querySelector('input[name="audience"]:checked');
         return r ? JSON.parse(r.dataset.channels) : {};
     }
-    // qrup dəyişəndə kanalların yanındakı say yenilənir
-    form.querySelectorAll('input[name="audience"]').forEach(function (r) {
-        r.addEventListener('change', function () {
-            var c = counts();
-            form.querySelectorAll('[data-channel-count]').forEach(function (el) { el.textContent = (c[el.dataset.channelCount] || 0) + ' nəfər'; });
+    // qrup dəyişəndə kanalların yanındakı say yenilənir; qrupda olmayan kanal bağlanır (məs. təsdiqlənməmişlər — yalnız e-poçt)
+    function syncAudience() {
+        var r = form.querySelector('input[name="audience"]:checked');
+        if (!r) return;
+        var c = counts(), allowed = JSON.parse(r.dataset.allowed || '[]');
+        form.querySelectorAll('[data-channel-count]').forEach(function (el) { el.textContent = (c[el.dataset.channelCount] || 0) + ' nəfər'; });
+        var boxes = form.querySelectorAll('input[name="channels[]"]');
+        boxes.forEach(function (x) {
+            if (x.dataset.off === undefined) x.dataset.off = x.disabled ? '1' : ''; // serverin bağladığı (məs. Telegram botu yoxdur)
+            var ok = allowed.indexOf(x.value) !== -1 && !x.dataset.off;
+            x.disabled = !ok;
+            if (!ok) x.checked = false;
+            x.closest('.broadcast-channel').style.opacity = ok ? '' : '.45';
         });
-    });
+        // yalnız bir kanal mümkündürsə, onu özü seçir
+        var open = Array.prototype.filter.call(boxes, function (x) { return !x.disabled; });
+        if (open.length === 1) open[0].checked = true;
+    }
+    form.querySelectorAll('input[name="audience"]').forEach(function (r) { r.addEventListener('change', syncAudience); });
+    syncAudience();
     // göndərməzdən əvvəl: hara və neçə nəfərə gedəcəyini soruşuruq
     form.addEventListener('submit', function (e) {
         var c = counts(), parts = [];

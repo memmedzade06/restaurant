@@ -282,6 +282,43 @@ class SupportBroadcastTest extends TestCase
             ->assertSee('Telegram: <b>' . $tgTotal . '</b> / ' . $tgTotal, false)->assertSee('E-poçt: <b>' . $mailTotal . '</b> / ' . $mailTotal, false);
     }
 
+    public function test_unverified_guests_can_be_emailed_but_only_by_email(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        $admin = $this->user(['is_admin' => true]);
+        $verified = $this->user(['email_verified_at' => now()]);
+        $unverified = $this->user([], false);
+        $unverifiedWaiter = $this->user(['type' => User::TYPE_WAITER], false);
+
+        $total = SupportBroadcast::channelQuery('unverified', 'email')->count();
+        $this->assertGreaterThanOrEqual(1, $total);
+        $this->assertSame(0, SupportBroadcast::channelQuery('unverified', 'chat')->count());
+        $this->assertSame(0, SupportBroadcast::channelQuery('unverified', 'telegram')->count());
+
+        $this->actingAs($admin)->get(route('admin.support.broadcast'))->assertOk()
+            ->assertSee('Təsdiqlənməmiş qonaqlar')->assertSee('data-allowed=\'["email"]\'', false);
+
+        // sayt söhbəti / Telegram bu qrupa olmaz — xəta, heç nə yaradılmır
+        $this->actingAs($admin)->post(route('admin.support.broadcast.store'), ['body' => 'x', 'audience' => 'unverified', 'channels' => ['chat', 'email']])
+            ->assertSessionHasErrors('channels');
+        $this->assertSame(0, SupportBroadcast::where('admin_id', $admin->id)->count());
+
+        $this->actingAs($admin)->post(route('admin.support.broadcast.store'), [
+            'body' => 'Qeydiyyatınızı tamamlayın — hədiyyələr sizi gözləyir!', 'audience' => 'unverified', 'channels' => ['email'],
+        ])->assertSessionHas('success', fn ($m) => str_contains($m, "e-poçtla {$total} nəfərə"));
+
+        $b = SupportBroadcast::latest('id')->first();
+        $this->assertSame('unverified', $b->audience);
+        $this->assertSame(0, SupportMessage::where('broadcast_id', $b->id)->count());
+        $this->assertSame($total, (int) $b->fresh()->email_sent);
+        $mail = \Illuminate\Support\Facades\Mail::class;
+        $mail::assertSent(\App\Mail\BroadcastMail::class, fn ($m) => $m->hasTo($unverified->email));
+        foreach ([$verified, $unverifiedWaiter, $admin] as $u) {
+            $mail::assertNotSent(\App\Mail\BroadcastMail::class, fn ($m) => $m->hasTo($u->email));
+        }
+        $mail::assertSentCount($total);
+    }
+
     public function test_channel_rules(): void
     {
         $admin = $this->user(['is_admin' => true]);

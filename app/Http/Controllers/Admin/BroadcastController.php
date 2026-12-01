@@ -26,6 +26,7 @@ class BroadcastController extends Controller
         return view('frontend.admin.broadcast', [
             'audiences' => collect(SupportBroadcast::AUDIENCES)->map(fn ($a, $key) => [
                 'label' => $a[0], 'hint' => $a[1], 'count' => SupportBroadcast::recipientsQuery($key)->count(),
+                'allowed' => SupportBroadcast::channelsFor($key),
                 // hər kanalda neçə nəfərə çatar (Telegram — bota yazmışlar, e-poçt — təsdiqlənmiş e-poçtu olanlar)
                 'channels' => collect(array_keys(SupportBroadcast::CHANNELS))
                     ->mapWithKeys(fn ($c) => [$c => SupportBroadcast::channelQuery($key, $c)->count()])->all(),
@@ -73,6 +74,13 @@ class BroadcastController extends Controller
         ] + SupportMessage::fileMessages());
 
         $channels = array_values(array_intersect(array_keys(SupportBroadcast::CHANNELS), $data['channels']));
+        // qrupa uyğun olmayan kanal (məs. təsdiqlənməmişlərə sayt söhbəti) — xəta, səssizcə atmırıq
+        if ($bad = array_diff($channels, SupportBroadcast::channelsFor($data['audience']))) {
+            $names = collect($bad)->map(fn ($c) => SupportBroadcast::CHANNELS[$c][0])->implode(', ');
+
+            return back()->withInput()->withErrors(['channels' => SupportBroadcast::AUDIENCES[$data['audience']][0] . " qrupuna bu kanalla göndərmək olmaz: {$names}. Yalnız: "
+                . collect(SupportBroadcast::channelsFor($data['audience']))->map(fn ($c) => SupportBroadcast::CHANNELS[$c][0])->implode(', ') . '.']);
+        }
         $admin = $request->user();
         $body = trim((string) ($data['body'] ?? ''));
         // fayl bir dəfə saxlanılır — bütün istifadəçilərin mesajı eyni fayla istinad edir
