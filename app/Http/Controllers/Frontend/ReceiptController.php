@@ -10,13 +10,13 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** Hesabım: qonaq restoran hesabının çekinin şəklini yükləyir — admin təsdiqləyəndə məbləğin faizi xal kimi yazılır */
+/** Hesabım → Cashback: qonaq restoran hesabının çekinin şəklini yükləyir — admin təsdiqləyəndə məbləğin faizi xal kimi yazılır */
 class ReceiptController extends Controller
 {
     public function store(Request $request): RedirectResponse
     {
         $user = $request->user();
-        $back = redirect(route('account') . '#cekler');
+        $back = redirect(route('account') . '#cashback');
 
         if (! $user->earnsGamePoints()) {
             return $back->withErrors(['receipt' => 'Ofisiant və admin hesabları çekə görə xal almır.']);

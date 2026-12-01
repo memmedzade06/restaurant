@@ -21,7 +21,7 @@ class PointLog extends Model
         'sufre' => ['Süfrəni doldur', 'fa-mug-hot'],
         'market' => ['Hədiyyə marketi', 'fa-gift'],
         'instagram' => ['Instagram izləmə', 'fab fa-instagram'],
-        'receipt' => ['Restoran hesabı', 'fa-receipt'],
+        'receipt' => ['Cashback', 'fa-receipt'],
         'birthday' => ['Ad günü', 'fa-birthday-cake'],
         'waiter' => ['Kupon təsdiqi', 'fa-concierge-bell'],
         'waiter_reward' => ['Restoran mükafatı', 'fa-money-bill-wave'],

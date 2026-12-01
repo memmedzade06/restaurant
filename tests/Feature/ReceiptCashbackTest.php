@@ -52,9 +52,9 @@ class ReceiptCashbackTest extends TestCase
         $admin = $this->user(['is_admin' => true]);
         $guest = $this->user(['points' => 2]);
 
-        $this->actingAs($guest)->get(route('account'))->assertOk()->assertSee('id="cekler"', false)->assertSee('Çek yüklə');
+        $this->actingAs($guest)->get(route('account'))->assertOk()->assertSee('id="cashback"', false)->assertSee('Cashback — hesabın 5%-i xal kimi');
 
-        $this->upload($guest, ['amount' => '100'])->assertRedirect(route('account') . '#cekler')->assertSessionHas('receipt_sent');
+        $this->upload($guest, ['amount' => '100'])->assertRedirect(route('account') . '#cashback')->assertSessionHas('receipt_sent');
         $r = Receipt::where('user_id', $guest->id)->firstOrFail();
         $this->assertSame(Receipt::PENDING, $r->status);
         $this->assertSame(100.0, $r->amount_claimed);
@@ -79,7 +79,7 @@ class ReceiptCashbackTest extends TestCase
         $this->assertSame('120 AZN hesab — 5% cashback', $log->describe());
         // qonağa söhbətdə bildiriş
         $this->assertTrue(SupportMessage::where('user_id', $guest->id)->where('from_admin', true)->where('body', 'like', '%+6 xal%')->exists());
-        $this->actingAs($guest)->get(route('account'))->assertSee('Təsdiqləndi')->assertSee('Restoran hesabı');
+        $this->actingAs($guest)->get(route('account'))->assertSee('Təsdiqləndi')->assertSee('Cashback');
 
         // ikinci dəfə təsdiq — xal təkrar yazılmır
         $this->actingAs($admin)->post(route('admin.receipts.approve', $r), ['amount' => '120'])->assertSessionHas('error');

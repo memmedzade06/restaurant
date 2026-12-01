@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
-/** Admin: qonaqların yüklədiyi çeklər — məbləği yoxlayıb təsdiqləmək (faizi xal kimi yazılır) və ya rədd etmək */
+/** Admin → Cashback: qonaqların yüklədiyi çeklər — məbləği yoxlayıb təsdiqləmək (faizi xal kimi yazılır) və ya rədd etmək */
 class ReceiptController extends Controller
 {
     public function index(Request $request): View
@@ -104,6 +104,6 @@ class ReceiptController extends Controller
     private function notify(Receipt $r, User $admin, string $text): void
     {
         SupportMessage::create(['user_id' => $r->user_id, 'sender_id' => $admin->id, 'from_admin' => true, 'body' => $text,
-            'link_url' => '/hesabim#cekler', 'link_label' => 'Çeklərim']);
+            'link_url' => '/hesabim#cashback', 'link_label' => 'Cashback']);
     }
 }

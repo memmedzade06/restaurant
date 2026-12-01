@@ -1,5 +1,5 @@
 @extends('frontend.layouts.app')
-@section('title', 'Admin · Çeklər - 50 Qəpik')
+@section('title', 'Admin · Cashback - 50 Qəpik')
 
 @php($fmt = fn ($v) => \App\Services\Referrals::format((float) $v))
 
@@ -7,7 +7,7 @@
 <section class="page-hero page-hero-sm">
     <div class="container">
         <span class="eyebrow">Admin panel</span>
-        <h1>Çeklər</h1>
+        <h1>Cashback</h1>
         <p>Qonaqlar restoran hesabının çekini yükləyir — məbləği yoxlayıb təsdiqləyin, <b>{{ $fmt($percent) }}%-i</b> xal kimi balansa yazılır ({{ $fmt($min) }}–{{ $fmt($max) }} AZN)</p>
     </div>
 </section>
