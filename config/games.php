@@ -18,6 +18,10 @@ return [
     'stage_points_cooldown_hours' => (int) env('STAGE_POINTS_COOLDOWN_HOURS', 48),
     // ofisiant müştərinin hədiyyə kuponunu təsdiqləyəndə (QR və ya "İstifadə olundu") balansına yazılan xal
     'waiter_redeem_points' => (float) env('WAITER_REDEEM_POINTS', 0.5),
+    // ofisiantın balansı bu qədər xala çatanda restoran ona pul mükafatı verir: xallar balansdan
+    // avtomatik çıxılır və tarixçəyə "mükafat" kimi yazılır (artıq qalan xal balansda qalır). 0 — söndürülüb.
+    'waiter_reward_points' => (float) env('WAITER_REWARD_POINTS', 10),
+    'waiter_reward_azn' => (float) env('WAITER_REWARD_AZN', 10),
 
     'wheel' => [
         // Çarx restoranda, masada oynanılır və endirim həmin masanın cari hesabına tətbiq olunur,

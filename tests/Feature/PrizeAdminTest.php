@@ -396,6 +396,33 @@ class PrizeAdminTest extends TestCase
         $this->actingAs($waiter)->get(route('admin.support'))->assertForbidden();
     }
 
+    public function test_waiter_reaching_10_points_gets_10_azn_reward_and_points_go_to_history(): void
+    {
+        $waiter = $this->waiter();
+        $waiter->forceFill(['points' => 9.5])->save();
+        $p = $this->prize($this->user());
+
+        $this->actingAs($waiter)->get(route('admin.prizes.qr', $p->code))
+            ->assertSessionHas('success', fn ($m) => str_contains($m, '10 AZN mükafat'));
+        $this->assertEquals(0, (float) $waiter->fresh()->points);
+        $reward = \App\Models\PointLog::where('user_id', $waiter->id)->where('source', 'waiter_reward')->sole();
+        $this->assertEquals(-10, $reward->amount);
+        $this->assertSame('10 xal toplandı — 10 AZN mükafat', $reward->describe());
+
+        // tarixçədə görünür
+        $this->actingAs($waiter)->get(route('account'))->assertSee('Restoran mükafatı')->assertSee('10 AZN mükafat');
+
+        // 10-a çatmayanda heç nə olmur; qonağa mükafat yoxdur
+        $p2 = $this->prize($this->user());
+        $this->actingAs($waiter)->post("/admin/hediyyeler/{$p2->id}/istifade")
+            ->assertSessionHas('success', fn ($m) => ! str_contains($m, 'AZN'));
+        $this->assertEquals(0.5, (float) $waiter->fresh()->points);
+        $guest = $this->user();
+        $guest->forceFill(['points' => 12])->save();
+        \App\Services\Points::log($guest->id, 1, 'quiz');
+        $this->assertSame(0, \App\Models\PointLog::where('user_id', $guest->id)->where('source', 'waiter_reward')->count());
+    }
+
     public function test_admin_redeeming_gets_no_points(): void
     {
         $admin = $this->user(true);

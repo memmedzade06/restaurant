@@ -23,6 +23,7 @@ class PointLog extends Model
         'instagram' => ['Instagram izləmə', 'fab fa-instagram'],
         'birthday' => ['Ad günü', 'fa-birthday-cake'],
         'waiter' => ['Kupon təsdiqi', 'fa-concierge-bell'],
+        'waiter_reward' => ['Restoran mükafatı', 'fa-money-bill-wave'],
         'admin' => ['Admin düzəlişi', 'fa-user-shield'],
     ];
 
@@ -84,6 +85,8 @@ class PointLog extends Model
             'instagram' => isset($m['username']) ? '@' . $m['username'] . ' — izləmə təsdiqləndi' : 'İzləmə təsdiqləndi',
             'birthday' => 'Doğum tarixi əlavə olundu',
             'waiter' => trim(($m['label'] ?? 'Kupon') . ($forAdmin && ! empty($m['code']) ? ' · ' . $m['code'] : '')) . ' — təsdiqləndi',
+            'waiter_reward' => \App\Services\Referrals::format((float) ($m['points'] ?? abs($this->amount))) . ' xal toplandı — '
+                . \App\Services\Referrals::format((float) ($m['azn'] ?? 0)) . ' AZN mükafat',
             'market' => ($m['label'] ?? 'Hədiyyə') . ($forAdmin && ! empty($m['code']) ? ' · ' . $m['code'] : ''),
             'admin' => trim(($forAdmin && $this->admin ? $this->admin->name : '') . ($this->note ? ($forAdmin && $this->admin ? ' — ' : '') . $this->note : '')) ?: 'Balans düzəldildi',
             default => '',

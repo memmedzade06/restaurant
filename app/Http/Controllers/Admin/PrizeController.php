@@ -114,8 +114,14 @@ class PrizeController extends Controller
             $reward = (float) config('games.waiter_redeem_points', 0.5);
             if ($reward > 0 && ! $by->is_admin && $by->type === \App\Models\User::TYPE_WAITER) {
                 \App\Models\User::whereKey($by->id)->increment('points', $reward);
+                $lastId = (int) \App\Models\PointLog::max('id');
+                // 10 xala çatanda Points::log mükafatı avtomatik verir (xallar balansdan çıxılır, tarixçəyə düşür)
                 \App\Services\Points::log($by->id, $reward, 'waiter', ['code' => $prize->code, 'label' => $prize->prize_label, 'prize_id' => $prize->id]);
                 $msg .= ' Balansınıza +' . \App\Services\Referrals::format($reward) . ' xal yazıldı.';
+                $paid = \App\Models\PointLog::where('user_id', $by->id)->where('source', 'waiter_reward')->where('id', '>', $lastId)->first();
+                if ($paid) {
+                    $msg .= ' Təbriklər! ' . $paid->describe() . ' — xallar balansdan çıxıldı və tarixçəyə yazıldı.';
+                }
             }
 
             return ['success', $msg];

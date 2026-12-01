@@ -25,6 +25,38 @@ class Points
             'meta' => $meta ?: null,
             'note' => $note !== null ? mb_substr($note, 0, 200) : null,
         ]);
+
+        if ($amount > 0 && $source !== 'waiter_reward') {
+            self::payWaiterReward($userId);
+        }
+    }
+
+    /**
+     * Ofisiantın balansı config('games.waiter_reward_points') xala (10) çatıbsa — restoran ona
+     * config('games.waiter_reward_azn') AZN (10) mükafat verir: hər tam 10 xal balansdan çıxılır və
+     * tarixçəyə "Restoran mükafatı" kimi yazılır. Qaytarır: verilən mükafat (AZN), yoxdursa 0.
+     */
+    public static function payWaiterReward(int $userId): float
+    {
+        $threshold = (float) config('games.waiter_reward_points', 10);
+        if ($threshold <= 0) {
+            return 0.0;
+        }
+        $user = User::whereKey($userId)->lockForUpdate()->first(['id', 'type', 'is_admin', 'points']);
+        if (! $user || $user->is_admin || $user->type !== User::TYPE_WAITER) {
+            return 0.0;
+        }
+        $times = (int) floor(((float) $user->points + 0.0005) / $threshold);
+        if ($times < 1) {
+            return 0.0;
+        }
+        $points = round($times * $threshold, 3);
+        $azn = round($times * (float) config('games.waiter_reward_azn', 10), 2);
+
+        User::whereKey($userId)->decrement('points', $points);
+        self::log($userId, -$points, 'waiter_reward', ['points' => $points, 'azn' => $azn, 'times' => $times]);
+
+        return $azn;
     }
 
     /**
