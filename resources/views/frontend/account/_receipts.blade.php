@@ -1,14 +1,13 @@
 {{-- Cashback: qonaq restoran hesabının çekini yükləyir, admin təsdiqləyəndə məbləğin faizi xal kimi yazılır --}}
 @php
     $rcPercent = \App\Models\Receipt::percent();
-    $rcMin = (float) config('receipts.min_amount', 10);
     $rcLimit = (int) config('receipts.daily_limit', 3);
     $rcList = \App\Models\Receipt::where('user_id', $me->id)->latest('id')->limit(5)->get();
     $rcLeft = $rcLimit > 0 ? max(0, $rcLimit - \App\Models\Receipt::todayCount($me->id)) : null;
 @endphp
 <div class="acc-card mt-4 rc-card" id="cashback">
     <div class="acc-head"><span class="acc-ico"><i class="fa fa-receipt"></i></span><h5>Cashback — hesabın {{ $fmt($rcPercent) }}%-i xal kimi</h5></div>
-    <p class="acc-note">Restoranda ödədiyiniz hesabın çekinin şəklini yükləyin. Admin yoxlayıb təsdiqləyəndə məbləğin <b>{{ $fmt($rcPercent) }}%-i</b> xal kimi balansınıza yazılır — məs. <b>100 AZN</b> hesab → <b>+{{ $fmt(\App\Models\Receipt::pointsFor(100)) }} xal</b>. Ən az {{ $fmt($rcMin) }} AZN.</p>
+    <p class="acc-note">Restoranda ödədiyiniz hesabın çekinin şəklini yükləyin. Admin yoxlayıb təsdiqləyəndə məbləğin <b>{{ $fmt($rcPercent) }}%-i</b> xal kimi balansınıza yazılır.</p>
 
     @if (session('receipt_sent'))
         <div class="alert-ok mb-3"><i class="fa fa-check-circle me-2"></i>Çek göndərildi! Admin yoxlayan kimi xal balansınıza yazılacaq.</div>
