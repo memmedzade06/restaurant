@@ -21,6 +21,7 @@ class PointLog extends Model
         'sufre' => ['Süfrəni doldur', 'fa-mug-hot'],
         'market' => ['Hədiyyə marketi', 'fa-gift'],
         'instagram' => ['Instagram izləmə', 'fab fa-instagram'],
+        'receipt' => ['Restoran hesabı', 'fa-receipt'],
         'birthday' => ['Ad günü', 'fa-birthday-cake'],
         'waiter' => ['Kupon təsdiqi', 'fa-concierge-bell'],
         'waiter_reward' => ['Restoran mükafatı', 'fa-money-bill-wave'],
@@ -83,6 +84,8 @@ class PointLog extends Model
             'stack' => isset($m['tier']) ? $m['tier'] . ' stəkan mərhələsi — bonus' : (isset($m['score']) ? $m['score'] . ' stəkan — bonus' : 'Bonus'),
             'sufre' => isset($m['tier']) ? $m['tier'] . ' xal mərhələsi — bonus' : 'Bonus',
             'instagram' => isset($m['username']) ? '@' . $m['username'] . ' — izləmə təsdiqləndi' : 'İzləmə təsdiqləndi',
+            'receipt' => \App\Services\Referrals::format((float) ($m['amount'] ?? 0)) . ' AZN hesab — ' . \App\Services\Referrals::format((float) ($m['percent'] ?? 0)) . '% cashback'
+                . ($forAdmin && ! empty($m['receipt_no']) ? ' · çek ' . $m['receipt_no'] : ''),
             'birthday' => 'Doğum tarixi əlavə olundu',
             'waiter' => trim(($m['label'] ?? 'Kupon') . ($forAdmin && ! empty($m['code']) ? ' · ' . $m['code'] : '')) . ' — təsdiqləndi',
             'waiter_reward' => \App\Services\Referrals::format((float) ($m['points'] ?? abs($this->amount))) . ' xal toplandı — '

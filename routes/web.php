@@ -123,6 +123,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/hediyyelerim', [\App\Http\Controllers\Frontend\PrizeController::class, 'index'])->name('prizes');
         // Instagram səhifəmizi izləyən adını göndərir — admin təsdiqləyəndə xal
         Route::post('/hesabim/instagram', [\App\Http\Controllers\Frontend\InstagramFollowController::class, 'store'])->middleware('throttle:6,1')->name('account.instagram');
+        // restoran hesabının çeki: admin təsdiqləyəndə məbləğin faizi xal kimi yazılır
+        Route::post('/hesabim/cek', [\App\Http\Controllers\Frontend\ReceiptController::class, 'store'])->middleware('throttle:6,1')->name('account.receipt');
         // Ad günü hədiyyəsi: doğum tarixi (bir dəfə) və ad günü gələndə masaya endirim kuponu
         Route::post('/hesabim/ad-gunu', [\App\Http\Controllers\Frontend\BirthdayController::class, 'store'])->middleware('throttle:6,1')->name('account.birthday');
         Route::post('/hesabim/ad-gunu/kupon', [\App\Http\Controllers\Frontend\BirthdayController::class, 'claim'])->middleware('throttle:6,1')->name('account.birthday.claim');
@@ -135,6 +137,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/mesajlar/say', [\App\Http\Controllers\Frontend\SupportController::class, 'unread'])->middleware('throttle:poll')->name('support.unread');
     // mesajdakı fayl: yalnız mesajın sahibi və admin aça bilər
     Route::get('/mesajlar/fayl/{message}', [\App\Http\Controllers\Frontend\SupportController::class, 'file'])->name('support.file');
+    Route::get('/cekler/{receipt}/sekil', [\App\Http\Controllers\Frontend\ReceiptController::class, 'image'])->name('receipts.image');
 
     // "İndi saytda" siqnalları (açıq səhifədən avtomatik göndərilir)
     Route::post('/aktiv', [\App\Http\Controllers\Frontend\PresenceController::class, 'ping'])->middleware('throttle:poll')->name('presence.ping');
@@ -243,6 +246,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/instagram', [\App\Http\Controllers\Admin\InstagramFollowController::class, 'index'])->name('instagram');
     Route::post('/instagram/{follow}/tesdiq', [\App\Http\Controllers\Admin\InstagramFollowController::class, 'approve'])->name('instagram.approve');
     Route::post('/instagram/{follow}/redd', [\App\Http\Controllers\Admin\InstagramFollowController::class, 'reject'])->name('instagram.reject');
+    Route::get('/cekler', [\App\Http\Controllers\Admin\ReceiptController::class, 'index'])->name('receipts');
+    Route::post('/cekler/{receipt}/tesdiq', [\App\Http\Controllers\Admin\ReceiptController::class, 'approve'])->name('receipts.approve');
+    Route::post('/cekler/{receipt}/redd', [\App\Http\Controllers\Admin\ReceiptController::class, 'reject'])->name('receipts.reject');
     // İstifadəçilərdən gələn mesajlar: söhbətlər və cavab
     Route::get('/mesajlar', [\App\Http\Controllers\Admin\SupportController::class, 'index'])->name('support');
     // Hamıya mesaj (/{user} ünvanından əvvəl olmalıdır)

@@ -121,6 +121,7 @@
                             <a href="{{ route('admin.prizes') }}"><span><i class="fa fa-gift me-2"></i>Hədiyyə kodları <small class="acc-badge">{{ $prizesActive }} aktiv</small></span><i class="fa fa-arrow-right"></i></a>
                             <a href="{{ route('admin.users') }}"><span><i class="fa fa-users me-2"></i>İstifadəçilər <small class="acc-badge">{{ $usersTotal }}</small></span><i class="fa fa-arrow-right"></i></a>
                             <a href="{{ route('admin.reservations') }}"><span><i class="fa fa-chair me-2"></i>Rezervasiyalar <small class="acc-badge">{{ $reservationsToday }} bu gün</small></span><i class="fa fa-arrow-right"></i></a>
+                            <a href="{{ route('admin.receipts') }}"><span><i class="fa fa-receipt me-2"></i>Çeklər <small class="acc-badge">{{ \App\Models\Receipt::where('status', 'pending')->count() }} gözləyir</small></span><i class="fa fa-arrow-right"></i></a>
                             <a href="{{ route('admin.instagram') }}"><span><i class="fab fa-instagram me-2"></i>Instagram izləmə <small class="acc-badge">{{ \App\Models\InstagramFollow::where('status', 'pending')->count() }} gözləyir</small></span><i class="fa fa-arrow-right"></i></a>
                             <a href="{{ route('admin.support') }}"><span><i class="fa fa-comments me-2"></i>Mesajlar <small class="acc-badge">{{ \App\Models\SupportMessage::unreadForAdmin()->distinct()->count('user_id') }} oxunmamış</small></span><i class="fa fa-arrow-right"></i></a>
                         </div>
@@ -156,6 +157,11 @@
 
             {{-- Sağ: Instagram və dəvət --}}
             <div class="{{ $bdShow ? 'col-lg-8' : 'col-12' }} acc-col">
+                {{-- Çek yüklə: admin təsdiqləyəndə hesabın faizi xal kimi (cashback) --}}
+                @if ($me->earnsGamePoints())
+                    @include('frontend.account._receipts')
+                @endif
+
                 {{-- Instagram səhifəmizi izlə: adını yazır, admin yoxlayıb təsdiqləyəndə bir dəfəlik xal --}}
                 @if ($me->earnsGamePoints())
                     @php($ig = \App\Models\InstagramFollow::where('user_id', $me->id)->first())
