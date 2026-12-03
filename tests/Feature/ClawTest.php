@@ -45,20 +45,108 @@ class ClawTest extends TestCase
         return $u;
     }
 
-    /** Şarların içində yalnız bu hədiyyə olsun */
+    /** Maşında yalnız bu hədiyyənin şarları olsun */
     private function only(bool $prize): void
     {
         config(['games.claw.prizes' => [$prize
-            ? ['key' => 'claw_10', 'label' => '10% endirim', 'weight' => 1, 'prize' => true]
-            : ['key' => 'claw_empty', 'label' => 'Boş şar', 'weight' => 1, 'prize' => false]]]);
+            ? ['key' => 'claw_10', 'label' => '10% endirim', 'count' => 34, 'place' => 'any', 'icon' => '10%', 'prize' => true]
+            : ['key' => 'claw_empty', 'label' => 'Boş şar', 'count' => 34, 'place' => 'any', 'icon' => '', 'prize' => false]]]);
     }
 
-    /** Bir cəhd: çəngəl düşür, şar açılır */
+    /** "basla" cavabından maşındakı ilk şarın nömrəsi */
+    private function ball($start): int
+    {
+        return (int) $start->json('machine.balls.0.0');
+    }
+
+    /** Bir cəhd: çəngəl düşür, maşındakı ilk şar açılır */
     private function attempt(User $u)
     {
-        $token = $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/basla')->assertOk()->json('token');
+        $start = $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/basla')->assertOk();
 
-        return $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/ac', ['token' => $token]);
+        return $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/ac', ['token' => $start->json('token'), 'ball' => $this->ball($start)]);
+    }
+
+    /** Maşın: 1 dənə 30% (dibdə) və 33 boş şar */
+    private function rareMachine(): void
+    {
+        config(['games.claw.prizes' => [
+            ['key' => 'claw_empty', 'label' => 'Boş şar', 'count' => 33, 'place' => 'any', 'icon' => '', 'prize' => false],
+            ['key' => 'claw_30', 'label' => '30% endirim', 'count' => 1, 'place' => 'bottom', 'icon' => '30%', 'prize' => true],
+        ], 'games.claw.daily_stock' => ['claw_30' => 1]]);
+    }
+
+    public function test_ball_content_is_fixed_and_visible_not_random(): void
+    {
+        $this->rareMachine();
+        $u = $this->user();
+
+        // maşın səhifədə görünür: hər şarın növü məlumdur, qiymətli şar ən birinci (qalağın dibi)
+        $this->actingAs($u)->get('/oyunlar/hediyye-krani')->assertOk()->assertSee('data-machine=', false)->assertSee('30% endirim');
+        $start = $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/basla')->assertOk();
+        $kinds = $start->json('machine.kinds');
+        $balls = $start->json('machine.balls');
+        $this->assertCount(34, $balls);
+        $this->assertSame('30% endirim', $kinds[$balls[0][1]]['label']);
+        $this->assertSame('bottom', $kinds[$balls[0][1]]['place']);
+
+        // 30% şarını tutdu — içindən məhz 30% çıxır
+        $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/ac', ['token' => $start->json('token'), 'ball' => $balls[0][0]])
+            ->assertOk()->assertJson(['prize' => true, 'label' => '30% endirim']);
+
+        // şar maşından çıxdı: eyni şarı ikinci dəfə açmaq olmur, boş şar boş çıxır
+        $start = $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/basla')->assertOk();
+        $this->assertCount(33, $start->json('machine.balls'));
+        $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/ac', ['token' => $start->json('token'), 'ball' => $balls[0][0]])->assertStatus(422);
+        $start = $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/basla')->assertOk();
+        $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/ac', ['token' => $start->json('token'), 'ball' => $balls[5][0]])
+            ->assertOk()->assertJson(['prize' => false, 'label' => 'Boş şar']);
+    }
+
+    public function test_unknown_ball_is_rejected(): void
+    {
+        $this->only(true);
+        $u = $this->user();
+        $start = $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/basla')->assertOk();
+        $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/ac', ['token' => $start->json('token'), 'ball' => 9999])->assertStatus(422);
+        $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/ac', ['token' => $start->json('token')])->assertStatus(422); // şarsız
+    }
+
+    public function test_daily_stock_limits_rare_prize_for_everyone(): void
+    {
+        $this->rareMachine();
+
+        // birinci oyunçu 30% götürür — günün ehtiyatı (1) bitir
+        $u = $this->user();
+        $start = $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/basla')->assertOk();
+        $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/ac', ['token' => $start->json('token'), 'ball' => $this->ball($start)])
+            ->assertJson(['label' => '30% endirim']);
+        $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/gotur')->assertOk()->assertJsonPath('state.claimed.label', '30% endirim');
+
+        // ikinci oyunçunun maşınında 30% şarı artıq yoxdur
+        $v = $this->user();
+        $start = $this->actingAs($v)->postJson('/oyunlar/hediyye-krani/basla')->assertOk();
+        $labels = collect($start->json('machine.balls'))->map(fn ($b) => $start->json('machine.kinds')[$b[1]]['label']);
+        $this->assertFalse($labels->contains('30% endirim'));
+        $this->assertSame(34, $labels->count());
+    }
+
+    public function test_rare_prize_sold_out_after_machine_was_built(): void
+    {
+        $this->rareMachine();
+        $u = $this->user();
+        $v = $this->user();
+        // ikisinin də maşınında 30% var
+        $su = $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/basla')->assertOk();
+        $sv = $this->actingAs($v)->postJson('/oyunlar/hediyye-krani/basla')->assertOk();
+
+        $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/ac', ['token' => $su->json('token'), 'ball' => $this->ball($su)])->assertOk();
+        $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/gotur')->assertOk();
+
+        // ikincisi sonra tutur — ehtiyat bitib, hədiyyə verilmir
+        $this->actingAs($v)->postJson('/oyunlar/hediyye-krani/ac', ['token' => $sv->json('token'), 'ball' => $this->ball($sv)])
+            ->assertOk()->assertJson(['prize' => false, 'label' => '30% endirim — bu gün bitib']);
+        $this->actingAs($v)->postJson('/oyunlar/hediyye-krani/gotur')->assertStatus(422);
     }
 
     public function test_page_shows_balls_game(): void
@@ -73,11 +161,12 @@ class ClawTest extends TestCase
     {
         $this->only(true);
         $before = WheelSpin::where('game', 'claw')->count();
-        $token = $this->postJson('/oyunlar/hediyye-krani/basla')->assertOk()->assertJson(['demo' => true])->json('token');
-        $this->postJson('/oyunlar/hediyye-krani/ac', ['token' => $token])->assertOk()
+        $start = $this->postJson('/oyunlar/hediyye-krani/basla')->assertOk()->assertJson(['demo' => true]);
+        $open = ['token' => $start->json('token'), 'ball' => $this->ball($start)];
+        $this->postJson('/oyunlar/hediyye-krani/ac', $open)->assertOk()
             ->assertJson(['demo' => true, 'prize' => true, 'label' => '10% endirim']);
         // açar bir dəfəlikdir
-        $this->postJson('/oyunlar/hediyye-krani/ac', ['token' => $token])->assertStatus(422);
+        $this->postJson('/oyunlar/hediyye-krani/ac', $open)->assertStatus(422);
         $this->postJson('/oyunlar/hediyye-krani/gotur')->assertUnauthorized();
         $this->assertSame($before, WheelSpin::where('game', 'claw')->count());
     }
@@ -101,8 +190,9 @@ class ClawTest extends TestCase
         $this->assertEqualsWithDelta(now()->addMinutes(10)->timestamp, $spin->expires_at->timestamp, 60);
 
         // hədiyyə götürülüb: əyləncə üçün oynamaq olar (cəhd sayılmır), amma yeni hədiyyə yoxdur
-        $token = $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/basla')->assertOk()->assertJson(['fun' => true])->json('token');
-        $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/ac', ['token' => $token])->assertOk()->assertJson(['fun' => true, 'demo' => false]);
+        $start = $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/basla')->assertOk()->assertJson(['fun' => true]);
+        $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/ac', ['token' => $start->json('token'), 'ball' => $this->ball($start)])
+            ->assertOk()->assertJson(['fun' => true, 'demo' => false]);
         $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/gotur')->assertOk()->assertJsonPath('state.claimed.code', $code); // eyni kod
         $this->assertSame(1, WheelSpin::where('user_id', $u->id)->count());
         $this->actingAs($u)->get('/hediyyelerim')->assertSee($code);
@@ -158,6 +248,36 @@ class ClawTest extends TestCase
         $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/gotur')->assertOk()->assertJsonPath('state.claimed.label', '10% endirim');
     }
 
+    public function test_last_attempt_prize_can_be_declined_then_only_fun_mode(): void
+    {
+        $this->only(true);
+        $u = $this->user();
+
+        $this->attempt($u)->assertOk();
+        // cəhd qalıbsa, imtina olmur (növbəti cəhd onsuz da hədiyyəni silir)
+        $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/imtina')->assertStatus(422);
+        $this->attempt($u)->assertOk();
+        $this->attempt($u)->assertOk();                                   // son cəhd: hədiyyə çıxdı
+
+        $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/imtina')->assertOk()
+            ->assertJson(['state' => ['fun' => true, 'funReason' => 'attempts', 'last' => null, 'claimed' => null]]);
+        // hədiyyə itdi: götürmək olmur, kod yaranmayıb
+        $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/gotur')->assertStatus(422);
+        $this->assertSame(0, WheelSpin::where('user_id', $u->id)->count());
+
+        // yalnız əyləncə rejimi: oynamaq olur, amma hədiyyə verilmir
+        $start = $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/basla')->assertOk()->assertJson(['fun' => true]);
+        $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/ac', ['token' => $start->json('token'), 'ball' => $this->ball($start)])
+            ->assertOk()->assertJson(['fun' => true]);
+        $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/gotur')->assertStatus(422);
+        $this->assertSame(0, WheelSpin::where('user_id', $u->id)->count());
+    }
+
+    public function test_decline_needs_verified_user(): void
+    {
+        $this->postJson('/oyunlar/hediyye-krani/imtina')->assertUnauthorized();
+    }
+
     public function test_empty_ball_gives_nothing(): void
     {
         $this->only(false);
@@ -173,18 +293,19 @@ class ClawTest extends TestCase
         $u = $this->user();
 
         // cəhd başlamadan və ya saxta açarla açmaq olmur
-        $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/ac', ['token' => str_repeat('x', 32)])->assertStatus(422);
-        $token = $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/basla')->json('token');
-        $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/ac', ['token' => str_repeat('y', 32)])->assertStatus(422);
+        $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/ac', ['token' => str_repeat('x', 32), 'ball' => 1])->assertStatus(422);
+        $start = $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/basla');
+        $open = ['token' => $start->json('token'), 'ball' => $this->ball($start)];
+        $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/ac', ['token' => str_repeat('y', 32), 'ball' => $open['ball']])->assertStatus(422);
 
         // çəngəl enib-qalxmamış (çox tez) açmaq olmur
         config(['games.claw.min_seconds_per_attempt' => 30]);
-        $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/ac', ['token' => $token])->assertStatus(422);
+        $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/ac', $open)->assertStatus(422);
         config(['games.claw.min_seconds_per_attempt' => 0]);
 
         // düzgün açar bir dəfə işləyir
-        $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/ac', ['token' => $token])->assertOk();
-        $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/ac', ['token' => $token])->assertStatus(422);
+        $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/ac', $open)->assertOk();
+        $this->actingAs($u)->postJson('/oyunlar/hediyye-krani/ac', $open)->assertStatus(422);
     }
 
     public function test_unverified_user_plays_demo(): void

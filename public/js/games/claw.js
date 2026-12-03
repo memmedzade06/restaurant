@@ -52,10 +52,13 @@
         attempts: $('.cl-attempts'), time: $('.cl-time'), drop: $('.cl-drop'), arrows: root.querySelectorAll('.cl-arrow')
     };
     var VERIFIED = root.dataset.verified === '1';
-    var URL = { start: root.dataset.startUrl, open: root.dataset.openUrl, claim: root.dataset.claimUrl, register: root.dataset.registerUrl, prizes: root.dataset.prizesUrl };
+    var URL = { start: root.dataset.startUrl, open: root.dataset.openUrl, claim: root.dataset.claimUrl, decline: root.dataset.declineUrl, register: root.dataset.registerUrl, prizes: root.dataset.prizesUrl };
     var csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content;
     var server = null;   // təsdiqlənmiş istifadəçinin bu günki vəziyyəti (serverdən)
     try { server = JSON.parse(root.dataset.state || 'null'); } catch (e) { server = null; }
+    // Maşın (serverdən): hədiyyə növləri və şarlar [nömrə, növ] — aşağıdan yuxarı sıra ilə. Hər şarın içi dumanlı görünür.
+    var machine = { kinds: [], balls: [] };
+    try { machine = JSON.parse(root.dataset.machine || 'null') || machine; } catch (e) { /* köhnə səhifə */ }
     var DEMO_ATTEMPTS = 3;
 
     function post(url, body) {
@@ -78,19 +81,63 @@
     function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
     function inChute(a) { return a.x < CHUTE.r && a.z < CHUTE.d; }
 
+    // claw.x/z — arabanın (relsdəki) yeri, oyunçu onu sürür; claw.hx/hz — iplə asılmış çəngəlin başı:
+    // araba qəfil yerindən tərpənəndə və dayananda yellənir, sonra da yüngülcə yırğalanır.
+    // Şarı çəngəlin başı tutur — oyunçu onu yellənmənin düzgün anında salmalıdır.
     function resetClaw() {
-        claw = { x: CHUTE_X, y: TOP_Y, z: CHUTE_Z, vx: 0, vy: 0, vz: 0, open: 1, state: 'idle', t: 0, held: null, target: null, slip: -1, chance: 1 };
+        claw = { x: CHUTE_X, y: TOP_Y, z: CHUTE_Z, vx: 0, vy: 0, vz: 0, open: 1, state: 'idle', t: 0, held: null, target: null, slip: -1, chance: 1,
+            hx: CHUTE_X, hz: CHUTE_Z, hvx: 0, hvz: 0, ph: 0 };
+    }
+
+    // Yellənmə: k — ipin "sərtliyi" (yellənmənin sürəti), damp — sönmə (kiçik — uzun yellənir),
+    // idle — dayananda da davam edən yırğalanmanın gücü (≈7 px), settle — çıxışa qayıdanda tez sakitləşmə
+    var SWING = { k: 22, damp: 1.0, idle: 35, settle: 7 };
+    function swing(dt) {
+        var calm = claw.state === 'home' || claw.state === 'release' || claw.state === 'wait' || claw.state === 'idle';
+        var damp = calm ? SWING.settle : SWING.damp;
+        claw.ph += dt;
+        var fx = calm ? 0 : SWING.idle * Math.sin(claw.ph * 4.4);
+        var fz = calm ? 0 : SWING.idle * Math.sin(claw.ph * 3.7 + 1.3);
+        claw.hvx += (SWING.k * (claw.x - claw.hx) - damp * claw.hvx + fx) * dt;
+        claw.hvz += (SWING.k * (claw.z - claw.hz) - damp * claw.hvz + fz) * dt;
+        claw.hx += claw.hvx * dt;
+        claw.hz += claw.hvz * dt;
+        // şüşəyə dəyəndə dayanır
+        if (claw.hx < X_MIN - 10 || claw.hx > X_MAX + 10) { claw.hx = clamp(claw.hx, X_MIN - 10, X_MAX + 10); claw.hvx = 0; }
+        if (claw.hz < Z_MIN - 6 || claw.hz > Z_MAX + 6) { claw.hz = clamp(claw.hz, Z_MIN - 6, Z_MAX + 6); claw.hvz = 0; }
+    }
+    function head() { return { x: claw.hx, z: claw.hz }; }
+
+    function shuffle(arr) {
+        for (var i = arr.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+        return arr;
     }
 
     function makeItems() {
         items = [];
-        for (var i = 0; i < BALL_N; i++) {
-            var r = BALL_R;
-            var x = CHUTE.r + 6 + r + Math.random() * (G.r - CHUTE.r - 6 - 2 * r);
-            var z = r + Math.random() * (D - 2 * r);
-            var y = G.t + 40 - i * 22;
-            items.push({ type: 'ball', r: r, x: x, y: y, z: z, px: x, py: y, pz: z, ang: (Math.random() - .5) * 2, v: i % BALL_COLORS.length, held: false, gone: false });
+        // iki mərtəbə: alt qat bütün döşəməni tutan tor, üst qatın hər şarı düz bir alt şarın üstündə (sütun).
+        // Server sırası: əvvəl qiymətlilər, sonra qarışıq, sonra "top" — ilk şarlar alt qata düşür,
+        // yerlər qarışdırılır ki, qiymətlilər döşəməyə səpələnsin və bəzilərinin üstü örtülsün.
+        var r = BALL_R, cols = 10, rows = 4;
+        var x0 = X_MIN, x1 = X_MAX, z0 = Math.max(Z_MIN, r + 1), z1 = Math.min(Z_MAX, D - r - 1);   // hər sütuna çəngəl çatsın
+        var sx = (x1 - x0) / (cols - 1), sz = (z1 - z0) / (rows - 1);
+        function free(x, z) { return !(x < CHUTE.r + r && z < CHUTE.d + r); }      // çıxış quyusunun yeri deyil
+        var low = [];
+        for (var i = 0; i < cols; i++) {
+            for (var j = 0; j < rows; j++) {
+                var x = x0 + i * sx, z = z0 + j * sz;
+                if (free(x, z)) low.push([x, FLOOR - r, z]);
+            }
         }
+        shuffle(low);
+        var slots = low.slice();
+        for (var lv = 1; slots.length < machine.balls.length; lv++) {             // hər mərtəbə əvvəlkinin üstündə
+            shuffle(low.slice()).forEach(function (p) { slots.push([p[0], p[1] - lv * 2 * r, p[2]]); });
+        }
+        machine.balls.forEach(function (b, n) {
+            var p = slots[n], x = p[0], y = p[1], z = p[2];
+            items.push({ type: 'ball', id: b[0], k: b[1], r: r, x: x, y: y, z: z, px: x, py: y, pz: z, ang: (Math.random() - .5) * 2, v: n % BALL_COLORS.length, held: false, gone: false });
+        });
         // qalağı əvvəlcədən yerinə oturduruq ki, oyunçu düşməni görməsin
         for (var s = 0; s < 840; s++) physics(STEP, true);
     }
@@ -181,7 +228,7 @@
     /* ---------- çəngəl ---------- */
     function hubY() { return claw.y + 12 * CS; }
     function gripY() { return claw.y + 36 * CS; }
-    function flat(a) { return Math.hypot(a.x - claw.x, a.z - claw.z); }
+    function flat(a) { return Math.hypot(a.x - claw.hx, a.z - claw.hz); }
 
     /**
      * Çəngəl düşür. Təsdiqlənmiş istifadəçidə əvvəlcə server cəhdi sayır və şarı açmaq üçün
@@ -201,6 +248,7 @@
                 return;
             }
             if (d.state) server = d.state;
+            if (d.machine) machine = d.machine;
             if (!VERIFIED) game.demoLeft--;
             game.token = d.token;
             game.opened = false;
@@ -227,16 +275,18 @@
     function pickItem() {
         var best = null, bd = 1e9, gy = gripY();
         items.forEach(function (a) {
-            var d = Math.hypot(a.x - claw.x, a.y - gy, a.z - claw.z);
+            var d = Math.hypot(a.x - claw.hx, a.y - gy, a.z - claw.hz);
             if (d < a.r + 9 && d < bd) { best = a; bd = d; }
         });
         return best;
     }
 
     // Tutuşun möhkəmliyi: şarın düz ortasından və üstü boş olanda yaxşı tutulur.
-    // HOLD — ayarlar: base — ortadan tutanda saxlama şansı, edge — kənardan tutanda nə qədər azalır,
-    // buried — üstündəki hər şar üçün nə qədər azalır, min/max — şansın hədləri
-    var HOLD = { base: .97, edge: .4, buried: .08, min: .35, max: .97 };
+    // HOLD — ayarlar: base — ortadan tutanda möhkəmlik, edge — kənardan tutanda nə qədər azalır,
+    // buried — üstündəki hər şar üçün nə qədər azalır, min/max — hədlər,
+    // need — bundan zəif tutuş şarı saxlamır (təsadüf yoxdur: eyni tutuş həmişə eyni nəticə verir).
+    // Məs. üstü açıq şarı ortasından ~11 px-ə qədər, üstündə bir şar olanı ~8 px, iki şar olanı ~5 px kənardan tutmaq olar.
+    var HOLD = { base: .97, edge: .4, buried: .08, min: .35, max: .97, need: .7 };
     function holdChance(a) {
         var off = flat(a) / a.r;
         var buried = 0;
@@ -250,14 +300,14 @@
         var a = claw.held;
         if (!a) return;
         a.held = false;
-        a.px = a.x - claw.vx * STEP;
+        a.px = a.x - claw.hvx * STEP;
         a.py = a.y - claw.vy * STEP;
-        a.pz = a.z - claw.vz * STEP;
+        a.pz = a.z - claw.hvz * STEP;
         claw.held = null;
         claw.slip = -1;
         if (slipped) {
             var p = proj(a.x, a.y - a.r - 6, a.z);
-            pops.push({ text: 'Ay... düşdü!', x: p.x, y: p.y, t: 0, color: '#fbf6ef' });
+            pops.push({ text: 'Şar düşdü!', x: p.x, y: p.y, t: 0, color: '#fbf6ef' });
         }
     }
 
@@ -280,9 +330,11 @@
         var token = game.token;
         game.token = null;
         pops.push({ text: 'Şar tutuldu! 🎈', x: Math.max(p.x + 30, 96), y: p.y + 40, t: 0, color: '#E9A23B', big: true });
-        post(URL.open, { token: token }).then(function (d) {
+        post(URL.open, { token: token, ball: a.id }).then(function (d) {
             if (d.state) server = d.state;
             if (!d._ok) { showMessage('Şar açılmadı', d.message || 'Yenidən cəhd edin.'); hud(); return; }
+            // şar maşından çıxdı (sınaqda "Yenidən başla" maşını bu siyahıdan qurur)
+            machine.balls = machine.balls.filter(function (b) { return b[0] !== a.id; });
             setTimeout(function () { showBall(d, col); }, 700); // şar çıxışa düşüb yerə çatsın
             hud();
         }).catch(function () { showMessage('Bağlantı xətası', 'Şar açılmadı. Yenidən cəhd edin.'); });
@@ -341,12 +393,12 @@
                 if (claw.t >= .4) {
                     var a = claw.target;
                     claw.target = null;
-                    if (a && !a.gone && Math.hypot(a.x - claw.x, a.y - gripY(), a.z - claw.z) < a.r + 12) {
+                    if (a && !a.gone && Math.hypot(a.x - claw.hx, a.y - gripY(), a.z - claw.hz) < a.r + 12) {
                         claw.chance = holdChance(a);
                         a.held = true;
                         claw.held = a;
-                        // tutuş zəifdirsə, şar yolda bir anda sürüşüb düşəcək
-                        claw.slip = Math.random() > claw.chance ? .15 + Math.random() * 1.7 : -1;
+                        // təsadüf yoxdur: tutuş zəifdirsə (kənardan və ya üstü örtülü şar), şar yolda sürüşüb düşür
+                        claw.slip = claw.chance < HOLD.need ? .5 : -1;
                     }
                     claw.state = 'up';
                 }
@@ -361,8 +413,10 @@
             case 'release':
                 claw.t += dt;
                 claw.open = Math.min(1, claw.open + dt / .3);
-                if (claw.t > .12) releaseHeld(false);
-                if (claw.t > 1.1) {
+                // şar çəngəl çıxışın üstündə sakitləşəndə buraxılır (yellənərkən kənara düşməsin)
+                var over = Math.hypot(claw.hx - CHUTE_X, claw.hz - CHUTE_Z) < 12;
+                if (claw.t > .12 && (over || claw.t > 2)) releaseHeld(false);
+                if (claw.t > 1.1 && !claw.held) {
                     if (game.opened) claw.state = 'wait';      // şar açılır — pəncərəni gözləyirik
                     else { pops.push({ text: 'Boş qayıtdı', x: proj(CHUTE_X, CHUTE.top, 0).x + 40, y: proj(CHUTE_X, CHUTE.top, 0).y + 40, t: 0, color: '#fbf6ef' }); nextTurn(); }
                 }
@@ -373,14 +427,15 @@
         claw.vx = (claw.x - oldX) / dt;
         claw.vy = (claw.y - oldY) / dt;
         claw.vz = (claw.z - oldZ) / dt;
+        swing(dt);
 
         // tutulan şar çəngəllə gedir
         var h = claw.held;
         if (h) {
             var k = Math.min(1, dt * 14);
-            h.x += (claw.x - h.x) * k;
+            h.x += (claw.hx - h.x) * k;
             h.y += (gripY() - h.y) * k;
-            h.z += (claw.z - h.z) * k;
+            h.z += (claw.hz - h.z) * k;
             h.px = h.x; h.py = h.y; h.pz = h.z;
             h.ang += dt * (claw.slip >= 0 ? 3 : 1);
             if (claw.slip >= 0) {
@@ -460,9 +515,10 @@
             var left = attemptsLeft();
             note = left > 0
                 ? '<p class="cl-note">Hədiyyəni götürsəniz, kod yaranır və bu günün oyunu bitir. Davam etsəniz, <b>' + esc(d.label) + '</b> itəcək. ' + left + ' cəhdiniz qalıb.</p>'
-                : '<p class="cl-note">Bu son cəhdiniz idi — hədiyyəni götürün!</p>';
+                : '<p class="cl-note">Bu son cəhdiniz idi — hədiyyəni götürün! Hədiyyəsiz davam etsəniz, <b>' + esc(d.label) + '</b> itəcək və əyləncə üçün oynayacaqsınız.</p>';
             actions.push({ label: '<i class="fa fa-gift me-2"></i>Hədiyyəni götür', fn: claimPrize, primary: true });
             if (left > 0) actions.push({ label: CONTINUE, fn: playAgain });
+            else actions.push({ label: '<i class="fa fa-play me-2"></i>Hədiyyəsiz davam et', fn: declinePrize });
         } else if (funMode()) {
             // son cəhd də boş çıxdı — artıq əyləncə rejimi
             note = '<p class="cl-note">' + esc(funText()) + '</p>';
@@ -486,6 +542,17 @@
             if (!d._ok || !server || !server.claimed) { showMessage('Hədiyyə götürülmədi', d.message || 'Yenidən cəhd edin.'); return; }
             showClaimed();
         }).catch(function () { if (btn) btn.disabled = false; });
+    }
+
+    /** Son cəhdin hədiyyəsindən imtina: hədiyyə itir, kran əyləncə üçün oynanır */
+    function declinePrize() {
+        var btns = el.box.querySelectorAll('button');
+        Array.prototype.forEach.call(btns, function (b) { b.disabled = true; });
+        post(URL.decline).then(function (d) {
+            if (d.state) server = d.state;
+            if (!d._ok) { showMessage('Alınmadı', d.message || 'Yenidən cəhd edin.'); return; }
+            playAgain();
+        }).catch(function () { Array.prototype.forEach.call(btns, function (b) { b.disabled = false; }); });
     }
 
     /** Götürülmüş hədiyyə: kod və etibarlılıq müddəti */
@@ -922,17 +989,7 @@
             dot(c, 0, 0, r);
             c.save();
             c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.clip();
-            // içində hədiyyə qutusu (yarışəffaf şardan görünür)
-            c.fillStyle = 'rgba(255,255,255,.22)';
-            rr(c, -r * .42, -r * .18, r * .84, r * .62, r * .08); c.fill();
-            c.fillStyle = 'rgba(255,255,255,.3)';
-            c.fillRect(-r * .48, -r * .3, r * .96, r * .16);
-            c.fillRect(-r * .07, -r * .3, r * .14, r * .74);
-            c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = r * .07;
-            c.beginPath();
-            c.ellipse(-r * .16, -r * .38, r * .15, r * .09, -.5, 0, Math.PI * 2);
-            c.ellipse(r * .16, -r * .38, r * .15, r * .09, .5, 0, Math.PI * 2);
-            c.stroke();
+            // içindəki hədiyyə ayrıca çəkilir (fogSprite) — şar fırlansa da düz görünsün
             // kapsulun iki yarısı: aşağı yarı bir az tünd
             c.fillStyle = 'rgba(0,0,0,.12)';
             c.fillRect(-r, r * .05, r * 2, r);
@@ -990,6 +1047,48 @@
         c.rotate(a.ang);
         c.drawImage(sp.cv, -sp.half, -sp.half, sp.half * 2, sp.half * 2);
         c.restore();
+        // içindəki hədiyyə — fırlanmır (həmişə düz görünür), dumanlı
+        var fs = fogSprite(a);
+        c.drawImage(fs.cv, p.x - fs.half * s, p.y - fs.half * s, fs.half * 2 * s, fs.half * 2 * s);
+    }
+
+    /**
+     * Şarın içi: hədiyyənin işarəsi (🫖, 🍯, 10%...) bulanıq və solğun, üstündə duman qatı və şüşə parıltısı.
+     * Nə olduğunu təxmin etmək olur, amma tam aydın görünmür. Boş şarda yalnız duman var.
+     */
+    var fogCache = {};
+    function fogSprite(a) {
+        var key = 'fog:' + a.k, sp = fogCache[key];
+        if (sp) return sp;
+        var r = a.r, half = Math.ceil(r), cv = document.createElement('canvas');
+        cv.width = cv.height = half * 2 * SS;
+        var c = cv.getContext('2d');
+        c.scale(SS, SS); c.translate(half, half);
+        c.save();
+        c.beginPath(); c.arc(0, 0, r * .9, 0, Math.PI * 2); c.clip();
+        var icon = (machine.kinds[a.k] || {}).icon || '';
+        if (icon) {
+            var emoji = /\p{Extended_Pictographic}/u.test(icon);
+            c.textAlign = 'center'; c.textBaseline = 'middle';
+            c.font = emoji ? Math.round(r * 1.0) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'
+                : /%$/.test(icon) ? '900 ' + Math.round(r * .62) + 'px Nunito, sans-serif'   // 10%, 30%
+                : '800 ' + Math.round(r * .4) + 'px Nunito, sans-serif';                       // söz (Qəlyan)
+            c.fillStyle = '#fff8e8';
+            // bulanıqlıq: bir neçə dəfə azca sürüşdürüb solğun çəkilir (bütün brauzerlərdə işləyir)
+            var offs = [[0, 0, .32], [-1.3, 0, .14], [1.3, 0, .14], [0, -1.3, .14], [0, 1.3, .14], [-1, -1, .1], [1, 1, .1]];
+            offs.forEach(function (o) { c.globalAlpha = o[2]; c.fillText(icon, o[0], o[1] + r * .04); });
+            c.globalAlpha = 1;
+        }
+        // duman
+        var fog = c.createRadialGradient(-r * .2, -r * .25, r * .1, 0, 0, r);
+        fog.addColorStop(0, 'rgba(255,255,255,.26)');
+        fog.addColorStop(1, 'rgba(255,255,255,.08)');
+        c.fillStyle = fog; c.fillRect(-r, -r, r * 2, r * 2);
+        c.restore();
+        // şüşə parıltısı dumanın üstündə
+        c.fillStyle = 'rgba(255,255,255,.7)';
+        c.beginPath(); c.ellipse(-r * .38, -r * .5, r * .22, r * .1, -.6, 0, Math.PI * 2); c.fill();
+        return (fogCache[key] = { cv: cv, half: half });
     }
 
     /* ---------- çəngəl rəsmi ---------- */
@@ -1014,7 +1113,7 @@
         c.beginPath(); c.moveTo(l.x, l.y); c.lineTo(r.x, r.y); c.stroke();
         c.fillStyle = GOLD; dot(c, l.x, l.y, 5 * l.s); dot(c, r.x, r.y, 5 * r.s);
 
-        var t = proj(claw.x, RAIL, z), h = proj(claw.x, claw.y - 8 * CS, z);
+        var t = proj(claw.x, RAIL, z), h = proj(claw.hx, claw.y - 8 * CS, claw.hz); // ip arabadan çəngələ (yellənəndə əyilir)
         c.strokeStyle = '#d8c6a8'; c.lineWidth = 1.6 * t.s;
         c.beginPath(); c.moveTo(t.x, t.y + 4); c.lineTo(h.x, h.y); c.stroke();
         c.fillStyle = WINE; rr(c, t.x - 14 * t.s, t.y - 6 * t.s, 28 * t.s, 12 * t.s, 4 * t.s); c.fill();
@@ -1022,7 +1121,7 @@
     }
 
     function drawClaw(c, behind) {
-        var p = proj(claw.x, claw.y, claw.z), k = CS * p.s;
+        var p = proj(claw.hx, claw.y, claw.hz), k = CS * p.s;
         c.save();
         c.translate(p.x, p.y); c.scale(k, k);
         if (behind) {
@@ -1053,10 +1152,10 @@
 
     // çəngəlin altındakı ən hündür səth (oyuncağın üstü və ya döşəmə) — nişan oradadır
     function aimSurface() {
-        var y = inChute(claw) ? FLOOR + 30 : FLOOR;
+        var y = inChute(head()) ? FLOOR + 30 : FLOOR;
         items.forEach(function (a) {
             if (a.held) return;
-            var d = Math.hypot(a.x - claw.x, a.z - claw.z);
+            var d = Math.hypot(a.x - claw.hx, a.z - claw.hz);
             if (d < a.r) { var top = a.y - Math.sqrt(a.r * a.r - d * d); if (top < y) y = top; }
         });
         return y;
@@ -1064,7 +1163,7 @@
 
     function drawAim(c) {
         var y = aimSurface();
-        var top = proj(claw.x, hubY() + 40 * CS, claw.z), m = proj(claw.x, y, claw.z);
+        var top = proj(claw.hx, hubY() + 40 * CS, claw.hz), m = proj(claw.hx, y, claw.hz);
         c.strokeStyle = 'rgba(255,224,138,.4)'; c.setLineDash([4, 6]); c.lineWidth = 1.5;
         c.beginPath(); c.moveTo(top.x, top.y); c.lineTo(m.x, m.y); c.stroke();
         c.setLineDash([]);
@@ -1074,7 +1173,7 @@
         c.beginPath(); c.ellipse(m.x, m.y, 13 * m.s * pulse, 4.5 * m.s * pulse, 0, 0, Math.PI * 2); c.stroke();
         c.fillStyle = 'rgba(255,224,138,.25)'; c.fill();
         // döşəmədə çəngəlin kölgəsi (oyuncağın altında olsa da yeri görünsün)
-        var f = proj(claw.x, FLOOR, claw.z);
+        var f = proj(claw.hx, FLOOR, claw.hz);
         if (y < FLOOR - 1) {
             c.strokeStyle = 'rgba(255,224,138,.25)'; c.lineWidth = 1;
             c.beginPath(); c.ellipse(f.x, f.y, 10 * f.s, 3.5 * f.s, 0, 0, Math.PI * 2); c.stroke();
@@ -1105,7 +1204,7 @@
         // arxadan önə: çəngəldən arxadakı oyuncaqlar, çəngəl, sonra öndəkilər
         var list = items.filter(function (a) { return !a.held; }).sort(function (a, b) { return b.z - a.z || a.y - b.y; });
         var i2 = 0;
-        while (i2 < list.length && list[i2].z > claw.z) drawItem(ctx, list[i2++]);
+        while (i2 < list.length && list[i2].z > claw.hz) drawItem(ctx, list[i2++]);
         drawGantry(ctx);
         drawClaw(ctx, true);
         if (claw.held) drawItem(ctx, claw.held);
@@ -1187,8 +1286,8 @@
                 hud(); render();
             },
             aim: function (x, z) { input.target = { x: clamp(x, X_MIN, X_MAX), z: clamp(z, Z_MIN, Z_MAX) }; },
-            state: function () { return { claw: claw.state, x: Math.round(claw.x), z: Math.round(claw.z), held: !!claw.held, chance: claw.chance, items: items.length, game: game, server: server }; },
-            items: function () { return items.map(function (a) { return [a.type, Math.round(a.x), Math.round(a.y), Math.round(a.z)]; }); }
+            state: function () { return { claw: claw.state, x: Math.round(claw.x), z: Math.round(claw.z), hx: Math.round(claw.hx), hz: Math.round(claw.hz), held: !!claw.held, chance: claw.chance, items: items.length, game: game, server: server }; },
+            items: function () { return items.map(function (a) { return [a.id, a.k, Math.round(a.x), Math.round(a.y), Math.round(a.z)]; }); }
         };
     }
 

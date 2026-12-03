@@ -217,6 +217,7 @@ Route::prefix('oyunlar/hediyye-krani')->name('games.claw')->middleware('game.ena
     Route::post('/basla', 'start')->middleware('throttle:30,1')->name('.start');
     Route::post('/ac', 'open')->middleware('throttle:30,1')->name('.open');
     Route::post('/gotur', 'claim')->middleware(['auth', 'phone.verified', 'throttle:15,1'])->name('.claim');
+    Route::post('/imtina', 'decline')->middleware(['auth', 'phone.verified', 'throttle:15,1'])->name('.decline');
 });
 
 /*

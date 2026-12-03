@@ -19,9 +19,11 @@
                      data-debug="{{ app()->environment('local') && config('app.debug') ? 1 : 0 }}"
                      data-verified="{{ $verified ? 1 : 0 }}"
                      data-state='@json($state)'
+                     data-machine='@json($machine)'
                      data-start-url="{{ route('games.claw.start') }}"
                      data-open-url="{{ route('games.claw.open') }}"
                      data-claim-url="{{ route('games.claw.claim') }}"
+                     data-decline-url="{{ route('games.claw.decline') }}"
                      data-prizes-url="{{ route('prizes') }}"
                      data-logo="{{ asset('img/games/stack-logo.png') }}"
                      data-register-url="{{ auth()->check() ? route('verify.telegram') : route('register') }}">
@@ -88,21 +90,25 @@
                             <li>Gündə <b>{{ $attempts }} cəhdiniz</b> var, hər cəhdə <b>15 saniyə</b>. Vaxt bitsə, cəhd sayılmır — <b>Yenidən başla</b> ilə davam edirsiniz.</li>
                             <li>Kran <b>sağa-sola</b> (◀ ▶) və <b>irəli-geri</b> (▲ ▼) gedir. Klaviaturada <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> və ya şüşəyə toxunaraq da sürə bilərsiniz.</li>
                             <li>Şarın üstündəki <b>qızılı halqa</b> kranın düşəcəyi yeri göstərir. <b>TUT</b> (və ya <kbd>Boşluq</kbd>) basın — kran şarı tutub ön sol küncdəki çıxışa aparır.</li>
-                            <li>Şarın düz ortasından tutun — kənarından tutsanız, yolda sürüşüb düşə bilər.</li>
-                            <li>Çıxışa düşən şar açılır və içindən <b>təsadüfi hədiyyə</b> çıxır (bəzən şar boş olur). <b>Hədiyyəni götür</b> seçsəniz, kod yaranır və bu günün oyunu bitir. <b>Davam et</b> seçsəniz, əvvəlki hədiyyə itir — risk sizindir!</li>
+                            <li>Çəngəl iplə asılıb — hərəkət edəndə və dayananda <b>yellənir</b>. Onu yellənmənin düzgün anında salın.</li>
+                            <li>Şarın düz ortasından tutun — kənarından və ya üstü başqa şarlarla örtülü şarı tutsanız, yolda sürüşüb düşür.</li>
+                            <li>Şans yoxdur: hər şarın içindəki hədiyyə <b>dumanlı şüşədən görünür</b> — nəyi tutacağınızı özünüz seçirsiniz. Boş şarların içi yalnız dumandır. Şarlar üst-üstə, iki mərtəbə düzülüb: qiymətli şarlar <b>alt mərtəbədədir</b> — əvvəl üstündəki şarı götürmək lazımdır.</li>
+                            <li>Çıxışa düşən şar açılır. <b>Hədiyyəni götür</b> seçsəniz, kod yaranır və bu günün oyunu bitir. <b>Davam et</b> seçsəniz, əvvəlki hədiyyə itir — risk sizindir!</li>
                             <li>Kod <b>{{ config('games.claw.code_valid_minutes') }} dəqiqə</b> etibarlıdır — ofisianta göstərin. Bütün kodlarınız: <a href="{{ route('prizes') }}">Hədiyyələrim</a>.</li>
                             <li>Gündə yalnız <b>bir oyunda</b> hədiyyə götürmək olar — Çarx oyununda və ya Hədiyyə Kranında. Hədiyyə götürdükdən sonra hər iki oyunu əyləncə üçün istədiyiniz qədər oynaya bilərsiniz, amma həmin gün yeni hədiyyə verilmir.</li>
                         </ul>
                     </div>
 
-                    {{-- şarlardan çıxa bilən hədiyyələr — config('games.claw.prizes')-dən (boş şar siyahıda deyil) --}}
+                    {{-- maşındakı hədiyyələr və sayı — config('games.claw.prizes')-dən (boş şar siyahıda deyil) --}}
                     <div class="side-card">
-                        <h5><i class="fa fa-gift me-2 text-primary"></i>Şarların içində</h5>
+                        <h5><i class="fa fa-gift me-2 text-primary"></i>Maşında</h5>
                         <ul class="cl-odds">
-                            @foreach ($prizes as $label)
-                                <li><span>🎁 {{ $label }}</span></li>
+                            @foreach ($prizes as $p)
+                                {{-- yazı ikonları (10%, Qəlyan) adda artıq var — təkrar yazılmır --}}
+                                <li><span>@if ($p['icon'] && ! str_contains($p['label'], $p['icon'])){{ $p['icon'] }} @endif{{ $p['label'] }}</span><b>{{ $p['count'] }} şar</b></li>
                             @endforeach
                         </ul>
+                        <p class="small text-muted mb-0">Qiymətli hədiyyələrin gündəlik sayı məhduddur — bitəndə həmin şar maşından çıxır.</p>
                     </div>
                 </div>
             </div>
@@ -112,5 +118,5 @@
 @endsection
 
 @section('js')
-<script src="{{ asset('js/games/claw.js') }}?v=27"></script>
+<script src="{{ asset('js/games/claw.js') }}?v=39"></script>
 @endsection

@@ -75,24 +75,35 @@ return [
 
     // Hədiyyə Kranı: tutulan şarın içindən hədiyyə çıxır. Gündə bu qədər cəhd; hər şar açılandan sonra
     // oyunçu ya "Hədiyyəni götür" basır (kod yaranır, gün bağlanır), ya da yenidən oynayır (əvvəlki hədiyyə itir).
-    // Şarın içindəkini server seçir — "weight" düşmə ehtimalıdır (cəmi 812; şans = weight / 812). Boş şar da ola bilər.
+    // Şansa bağlı deyil — hər şarın içindəki hədiyyə (dumanlı da olsa) görünür, oyunçu nəyi tutacağını
+    // özü seçir. Maşına hansı şardan neçə dənə qoyulduğunu və harada durduğunu aşağıdakı siyahı təyin edir.
     'claw' => [
-        // Müvəqqəti bağlıdır: oyunlar səhifəsində kartı görünmür, ünvanları 404 qaytarır.
-        // Geri açmaq üçün .env-də CLAW_ENABLED=true
-        'enabled' => (bool) env('CLAW_ENABLED', false),
+        // Müvəqqəti bağlamaq üçün .env-də CLAW_ENABLED=false (kartı görünmür, ünvanları 404 qaytarır)
+        'enabled' => (bool) env('CLAW_ENABLED', true),
         'attempts_per_day' => (int) env('CLAW_ATTEMPTS_PER_DAY', 3),
         'code_valid_minutes' => 10,
         'min_seconds_per_attempt' => 1.5,   // çəngəl enib-qalxıb çıxışa çatana qədər ən az bu qədər vaxt keçir
+        // Maşındakı şarlar. count — neçə dənə; place — harada: bottom (alt mərtəbə, çox vaxt üstündə başqa şar — çətin),
+        // any (qarışıq), top (sona qalır — üst mərtəbəyə düşür, asan); icon — şarın içində dumanlı görünən işarə.
+        // Alt mərtəbədə 34 yer var, qalan şarlar düz onların üstünə qoyulur.
+        // Hər oyunçunun öz maşını var: gün ərzində tutulan şar maşından çıxır (səhifə yenilənəndə geri gəlmir).
         'prizes' => [
-            ['key' => 'claw_empty',  'label' => 'Boş şar',            'weight' => 300, 'prize' => false], // ~36.9%
-            ['key' => 'claw_tea',    'label' => 'Çaynik çay Hədiyyə', 'weight' => 280, 'prize' => true],  // ~34.5% — ən çox düşən hədiyyə
-            ['key' => 'claw_10',     'label' => '10% endirim',        'weight' => 80,  'prize' => true],  // ~9.9%
-            ['key' => 'claw_jam',    'label' => 'Mürəbbə Hədiyyə',    'weight' => 80,  'prize' => true],  // ~9.9%
-            ['key' => 'claw_nuts',   'label' => 'Çərəz Hədiyyə',      'weight' => 40,  'prize' => true],  // ~4.9%
-            ['key' => 'claw_hookah', 'label' => 'Qəlyan Hədiyyə',     'weight' => 20,  'prize' => true],  // ~2.5%
-            ['key' => 'claw_25',     'label' => '25% endirim',        'weight' => 10,  'prize' => true],  // ~1.2%
-            ['key' => 'claw_50',     'label' => '50% endirim',        'weight' => 2,   'prize' => true],  // ~0.25% (təxminən 400 şarda bir)
+            ['key' => 'claw_empty',  'label' => 'Boş şar',            'count' => 28, 'place' => 'any',    'icon' => '',      'prize' => false],
+            ['key' => 'claw_tea',    'label' => 'Çaynik çay Hədiyyə', 'count' => 10, 'place' => 'top',    'icon' => '🫖',    'prize' => true],
+            ['key' => 'claw_10',     'label' => '10% endirim',        'count' => 4,  'place' => 'any',    'icon' => '10%',   'prize' => true],
+            ['key' => 'claw_jam',    'label' => 'Mürəbbə Hədiyyə',    'count' => 4,  'place' => 'any',    'icon' => '🍯',    'prize' => true],
+            ['key' => 'claw_nuts',   'label' => 'Çərəz Hədiyyə',      'count' => 2,  'place' => 'bottom', 'icon' => '🥜',    'prize' => true],
+            ['key' => 'claw_hookah', 'label' => 'Qəlyan Hədiyyə',     'count' => 1,  'place' => 'bottom', 'icon' => 'Qəlyan', 'prize' => true],
+            ['key' => 'claw_30',     'label' => '30% endirim',        'count' => 1,  'place' => 'bottom', 'icon' => '30%',   'prize' => true],
         ],
+        // Gündəlik ehtiyat: bütün restoran üzrə gündə ən çox neçə dənə verilir. Bitəndə həmin şar maşınlara
+        // qoyulmur (boş şarla əvəz olunur). Siyahıda olmayan hədiyyə limitsizdir.
+        'daily_stock' => [
+            'claw_30' => (int) env('CLAW_STOCK_30', 1),
+            'claw_hookah' => (int) env('CLAW_STOCK_HOOKAH', 3),
+        ],
+        // maşında bu qədərdən az şar qalanda səhifə açılanda yenidən doldurulur — maşın həmişə dolu (iki mərtəbə) görünür
+        'refill_below' => 45,
     ],
 
     'stack' => [
@@ -213,7 +224,7 @@ return [
         'wheel' => (int) env('MIN_BILL_WHEEL', 30),
         'claw' => (int) env('MIN_BILL_CLAW', 30),
         'nard' => (int) env('MIN_BILL_NARD', 20),
-        'stack' => (int) env('MIN_BILL_STACK', 10),
+        'stack' => (int) env('MIN_BILL_STACK', 20),
         'sufre' => (int) env('MIN_BILL_SUFRE', 20),
     ],
 
