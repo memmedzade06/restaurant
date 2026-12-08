@@ -429,9 +429,9 @@ class QuizController extends Controller
 
     /**
      * Mərhələ keçildi: təsdiqlənmiş oyunçuya xal (bu günün limiti çatana qədər).
-     * Eyni mərhələyə görə xal yenidən yalnız 48 saatdan sonra verilir (config games.stage_points_cooldown_hours);
-     * oyunçuya bu barədə mesaj göstərilmir — xal sadəcə yazılmır.
-     * Qaytarır: [yazılan xal, mərhələyə görə son 48 saatda xal verilibmi]
+     * Hər mərhələyə görə xal oyunçuya yalnız bir dəfə verilir (müddətsiz): mərhələni yenidən keçmək xal vermir,
+     * xal yalnız hələ xal almadığı mərhələlərə görə yazılır. Oyunçuya bu barədə mesaj göstərilmir — xal sadəcə yazılmır.
+     * Qaytarır: [yazılan xal, bu mərhələyə görə əvvəl xal verilibmi]
      */
     private function awardStage(?User $user, int $stage): array
     {
@@ -442,7 +442,7 @@ class QuizController extends Controller
 
         return DB::transaction(function () use ($user, $stage, $points) {
             User::whereKey($user->id)->lockForUpdate()->first(); // eyni anda iki sorğu limiti keçməsin
-            if (in_array($stage, \App\Services\Points::recentStages($user->id, 'quiz', 'stage'), true)) {
+            if (in_array($stage, \App\Services\Points::rewardedStages($user->id, 'quiz', 'stage'), true)) {
                 return [0, true];
             }
             $give = min($points, $this->pointsLeftToday($user->id));

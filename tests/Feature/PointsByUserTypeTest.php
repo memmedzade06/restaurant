@@ -139,12 +139,15 @@ class PointsByUserTypeTest extends TestCase
         $this->assertSame([0, true], $this->invokePrivate($controller, 'awardStage', $u, 4));
         $this->assertEqualsWithDelta(0.75, (float) $u->fresh()->points, 0.0001);
 
-        // ertəsi gün hələ yox — eyni mərhələyə görə xal yalnız 48 saatdan sonra
+        // eyni mərhələyə görə xal bir dəfə verilir — günlər keçsə də təkrar verilmir
         $this->travel(1)->days();
         $this->assertSame([0, true], $this->invokePrivate($controller, 'awardStage', $u, 3));
-        $this->travel(25)->hours();
-        $this->assertSame(0.25, (float) $this->invokePrivate($controller, 'awardStage', $u, 3)[0]);
-        $this->assertEqualsWithDelta(1.0, (float) $u->fresh()->points, 0.0001);
+        $this->travel(30)->days();
+        $this->assertSame([0, true], $this->invokePrivate($controller, 'awardStage', $u, 3));
+        $this->assertSame([0, true], $this->invokePrivate($controller, 'awardStage', $u, 4));
+        // yeni (hələ xal almadığı) mərhələ isə xal verir
+        $this->assertSame(0.75, (float) $this->invokePrivate($controller, 'awardStage', $u, 5)[0]);
+        $this->assertEqualsWithDelta(1.5, (float) $u->fresh()->points, 0.0001);
 
         // səhifələrdə də 3-cü mərhələdən yazılır
         $this->actingAs($u)->get(route('games.quiz'))->assertOk()

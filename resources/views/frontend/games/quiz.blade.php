@@ -108,6 +108,7 @@
                                     @if ($quiz['bonusFrom']) <b>{{ $quiz['bonusFromLabel'] }} mərhələdən</b> başlayaraq isə <b>+{{ \App\Services\Referrals::format($quiz['bonusPoints']) }} xal</b>@endif
                                 @endif
                                 (gündə ən çox <b>{{ \App\Services\Referrals::format($quiz['maxPerDay']) }} xal</b>). Xalları Hədiyyə marketində hədiyyəyə çevirə bilərsiniz.</li>
+                            <li>Hər mərhələyə görə xal <b>yalnız bir dəfə</b> verilir: xal aldığınız mərhələni yenidən keçsəniz, xal yazılmır — yeni xal üçün daha uzağa gedin.</li>
                         @endif
                     </ul>
                 </div>

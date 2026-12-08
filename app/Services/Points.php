@@ -71,6 +71,13 @@ class Points
             ->get(['meta'])->map(fn ($l) => (int) ($l->meta[$metaKey] ?? 0))->filter()->unique()->values()->all();
     }
 
+    /** Bu mənbədən nə vaxtsa xal verilmiş bütün mərhələlər (müddətsiz — hər mərhələyə görə xal bir dəfə) */
+    public static function rewardedStages(int $userId, string $source, string $metaKey): array
+    {
+        return PointLog::where('user_id', $userId)->where('source', $source)
+            ->get(['meta'])->map(fn ($l) => (int) ($l->meta[$metaKey] ?? 0))->filter()->unique()->values()->all();
+    }
+
     /**
      * İstifadəçinin tarixçəsi: son qeydlər, mənbələr üzrə yekun və tarixçədən əvvəlki xallar
      * (balans − bütün qeydlərin cəmi: oyunlardan gələn köhnə xallar heç yerdə saxlanmayıb).
