@@ -366,6 +366,33 @@
                     </div>
                 </a>
             </div>
+            @if (config('games.map.enabled', true))
+            <div class="col-md-6 col-lg-4">
+                <a href="{{ route('games.map') }}" class="game-card">
+                    <div class="game-art mw-art">
+                        {{-- altıbucaqlı xəritə: bölgələr komanda rənglərinə növbə ilə boyanır --}}
+                        <svg class="mw-art-svg" viewBox="0 0 260 170" aria-hidden="true">
+                            @foreach ([[0, 0], [1, 0], [2, 0], [4, 0], [0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [1, 2], [2, 2], [3, 2], [4, 2], [1, 3], [3, 3], [4, 3]] as $i => [$c, $r])
+                                @php($x = 42 + 34.6 * ($c + 0.5 * ($r % 2)))
+                                @php($y = 30 + 30 * $r)
+                                <polygon class="mw-art-hex mw-art-hex-{{ $i % 4 }}" style="animation-delay: {{ ($i * 0.37) % 3 }}s"
+                                    points="{{ collect(range(0, 5))->map(fn ($k) => round($x + 19 * cos(deg2rad(60 * $k - 30)), 1) . ',' . round($y + 19 * sin(deg2rad(60 * $k - 30)), 1))->join(' ') }}"/>
+                            @endforeach
+                            <g class="mw-art-flag" transform="translate(148 40)">
+                                <rect x="0" y="0" width="3" height="34" rx="1.5" fill="#fff"/>
+                                <path d="M3 2 h22 l-6 7 l6 7 h-22z" fill="#E9A23B"/>
+                            </g>
+                        </svg>
+                    </div>
+                    <div class="game-body">
+                        <span class="market-feature-tag mw-new-tag"><i class="fa fa-users me-1"></i>Komanda oyunu</span>
+                        <h4>Xəritə savaşı</h4>
+                        <p>Komanda yarat, dostlarını dəvət et, suallara cavab verib bölgələri tut. Həftənin qalibləri <b>xal</b> qazanır!</p>
+                        <span class="game-go">Oyna <i class="fa fa-arrow-right ms-1"></i></span>
+                    </div>
+                </a>
+            </div>
+            @endif
         </div>
 
         {{-- Liderlər: bütün liderlər cədvəlləri bir düymənin altında, bir kliklə açılır --}}

@@ -220,6 +220,24 @@ return [
 
     // Hədiyyədən istifadə üçün minimal masa hesabı (AZN) — oyunun qaydalarında və hədiyyə barədə chat mesajında
     // (Hədiyyə marketi üçün — config/market.php: min_bill; ad günü kuponu üçün yoxdur)
+    // Xəritə savaşı: oyunçular komanda yaradır (adını özləri yazır), suallara cavab verib xəritədə bölgə tutur.
+    // Həftə bazar ertəsi 00:00-da (Bakı vaxtı) başlayır; bazar günü bitəndə ən çox bölgəsi olan komanda qalib gəlir.
+    'map' => [
+        'enabled' => (bool) env('MAP_ENABLED', true),
+        'attacks_per_day' => (int) env('MAP_ATTACKS_PER_DAY', 5),   // bir oyunçu gündə neçə hücum edə bilər
+        'questions_per_attack' => 3,                                // hər hücumda neçə sual
+        'seconds' => (int) env('MAP_SECONDS', 5),                   // hər suala cavab vaxtı
+        'power_per_correct' => 1,                                   // hər düz cavab bölgəyə komandanın gücünə nə qədər əlavə edir
+        'team_name_min' => 3,
+        'team_name_max' => 20,
+        'team_max_members' => (int) env('MAP_TEAM_MAX_MEMBERS', 30),
+        'switch_days' => 7,                                         // komandaya qoşulandan sonra bu qədər gün başqasına keçmək olmur
+        // Həftənin mükafatları (xal, Hədiyyə marketində xərclənir; yalnız təsdiqlənmiş qonaqlara):
+        // xal yalnız qalib komandaya: onun ən azı min_power güc qazandıran hər üzvünə winner_points
+        'winner_points' => (float) env('MAP_WINNER_POINTS', 1),
+        'min_power' => (int) env('MAP_MIN_POWER', 3),
+    ],
+
     'min_bill' => [
         'wheel' => (int) env('MIN_BILL_WHEEL', 30),
         'claw' => (int) env('MIN_BILL_CLAW', 30),

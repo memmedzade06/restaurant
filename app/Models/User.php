@@ -98,6 +98,7 @@ class User extends Authenticatable
         'password' => 'hashed',
         'phone_verified_at' => 'datetime',
         'telegram_token_expires_at' => 'datetime',
+        'map_team_joined_at' => 'datetime',
         'last_seen_at' => 'datetime',
         'is_admin' => 'boolean',
         'referral_rewarded_at' => 'datetime',
@@ -136,6 +137,12 @@ class User extends Authenticatable
     public function prizes(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(WheelSpin::class)->whereNotNull('code');
+    }
+
+    /** Xəritə savaşında komandası */
+    public function mapTeam(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(MapTeam::class, 'map_team_id');
     }
 
     public function gameResults(): \Illuminate\Database\Eloquent\Relations\HasMany

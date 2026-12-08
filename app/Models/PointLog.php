@@ -22,6 +22,7 @@ class PointLog extends Model
         'market' => ['Hədiyyə marketi', 'fa-gift'],
         'instagram' => ['Instagram izləmə', 'fab fa-instagram'],
         'receipt' => ['Cashback', 'fa-receipt'],
+        'map' => ['Xəritə savaşı', 'fa-map-marked-alt'],
         'birthday' => ['Ad günü', 'fa-birthday-cake'],
         'waiter' => ['Kupon təsdiqi', 'fa-concierge-bell'],
         'waiter_reward' => ['Restoran mükafatı', 'fa-money-bill-wave'],
@@ -87,6 +88,7 @@ class PointLog extends Model
             'receipt' => \App\Services\Referrals::format((float) ($m['amount'] ?? 0)) . ' AZN hesab — ' . \App\Services\Referrals::format((float) ($m['percent'] ?? 0)) . '% cashback'
                 . ($forAdmin && ! empty($m['receipt_no']) ? ' · çek ' . $m['receipt_no'] : ''),
             'birthday' => 'Doğum tarixi əlavə olundu',
+            'map' => '«' . ($m['team'] ?? 'Komanda') . '» həftənin qalibi oldu',
             'waiter' => trim(($m['label'] ?? 'Kupon') . ($forAdmin && ! empty($m['code']) ? ' · ' . $m['code'] : '')) . ' — təsdiqləndi',
             'waiter_reward' => \App\Services\Referrals::format((float) ($m['points'] ?? abs($this->amount))) . ' xal toplandı — '
                 . \App\Services\Referrals::format((float) ($m['azn'] ?? 0)) . ' AZN mükafat',

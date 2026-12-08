@@ -222,6 +222,28 @@ Route::prefix('oyunlar/hediyye-krani')->name('games.claw')->middleware('game.ena
 
 /*
 |--------------------------------------------------------------------------
+| Xəritə savaşı — komandalar xəritədə bölgə tutur (həftəlik)
+|--------------------------------------------------------------------------
+*/
+// Müvəqqəti bağlana bilər: .env-də MAP_ENABLED=false — bütün ünvanlar 404 olur
+Route::prefix('oyunlar/xerite-savasi')->name('games.map')->middleware('game.enabled:map')->controller(\App\Http\Controllers\Frontend\MapController::class)->group(function () {
+    Route::get('/', 'show');
+    Route::get('/veziyyet', 'state')->middleware('throttle:poll')->name('.state');
+    // üzvün şəxsi dəvət linki (imzalı — saxtalaşdırmaq olmur); komandaya yalnız belə linklə, dəvətçinin təsdiqi ilə qoşulmaq olar
+    Route::get('/devet/{team}/{inviter}', 'invite')->middleware('signed')->whereNumber('inviter')->name('.invite');
+    Route::middleware(['auth', 'phone.verified'])->group(function () {
+        Route::post('/komanda', 'createTeam')->middleware('throttle:10,1')->name('.team.create');
+        Route::post('/komanda/terk', 'leaveTeam')->middleware('throttle:10,1')->name('.team.leave');
+        Route::post('/sorgu', 'requestJoin')->middleware('throttle:10,1')->name('.request');
+        Route::post('/sorgu/legv', 'cancelRequest')->middleware('throttle:10,1')->name('.request.cancel');
+        Route::post('/sorgu/{joinRequest}', 'decide')->middleware('throttle:30,1')->whereNumber('joinRequest')->name('.request.decide');
+        Route::post('/hucum', 'attack')->middleware('throttle:30,1')->name('.attack');
+        Route::post('/cavab', 'answer')->middleware('throttle:120,1')->name('.answer');
+    });
+});
+
+/*
+|--------------------------------------------------------------------------
 | Admin panel — hədiyyə kodlarının yoxlanması (php artisan admin:make <telefon>)
 |--------------------------------------------------------------------------
 */
@@ -249,6 +271,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::post('/xeberler', [\App\Http\Controllers\Admin\GameNewsController::class, 'store'])->name('news.store');
     Route::put('/xeberler/{news}', [\App\Http\Controllers\Admin\GameNewsController::class, 'update'])->name('news.update');
     Route::delete('/xeberler/{news}', [\App\Http\Controllers\Admin\GameNewsController::class, 'destroy'])->name('news.destroy');
+    // Xəritə savaşının komandaları (adları oyunçular yazır)
+    Route::get('/komandalar', [\App\Http\Controllers\Admin\MapTeamController::class, 'index'])->name('teams');
+    Route::put('/komandalar/{team}', [\App\Http\Controllers\Admin\MapTeamController::class, 'update'])->name('teams.update');
+    Route::delete('/komandalar/{team}', [\App\Http\Controllers\Admin\MapTeamController::class, 'destroy'])->name('teams.destroy');
     Route::get('/instagram', [\App\Http\Controllers\Admin\InstagramFollowController::class, 'index'])->name('instagram');
     Route::post('/instagram/{follow}/tesdiq', [\App\Http\Controllers\Admin\InstagramFollowController::class, 'approve'])->name('instagram.approve');
     Route::post('/instagram/{follow}/redd', [\App\Http\Controllers\Admin\InstagramFollowController::class, 'reject'])->name('instagram.reject');

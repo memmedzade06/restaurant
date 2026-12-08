@@ -9,6 +9,7 @@ use App\Models\WheelSpin;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Ana səhifədəki "Saytda indi" canlı lenti: kim hansı oyunda nə qazandı, kim bizə qoşuldu.
@@ -33,6 +34,7 @@ class ActivityFeed
         'referral' => 'dostlarını dəvət edib :x xal qazandı',
         'instagram' => 'Instagramda bizi izləyib :x xal qazandı',
         'receipt' => 'cashback ilə :x xal qazandı',
+        'map' => 'Xəritə savaşında :x xal qazandı',
     ];
 
     private const PRIZE_TEXTS = [
@@ -60,6 +62,7 @@ class ActivityFeed
             ->merge(self::prizes($since))
             ->merge(self::points($since))
             ->merge(self::nardWins($since))
+            ->merge(self::mapCaptures($since))
             ->merge(self::joined($since))
             ->sortByDesc('ts')
             ->take(self::LIMIT)
@@ -138,6 +141,29 @@ class ActivityFeed
                 $r->mars ? 'nərddə mars ilə qalib gəldi' : 'nərddə qalib gəldi',
                 'fa fa-dice',
                 $r->created_at,
+            ));
+    }
+
+    /** Xəritə savaşı: "«Kabab» komandası üçün Gəncəni tutdu" */
+    private static function mapCaptures(Carbon $since): Collection
+    {
+        if (! config('games.map.enabled', true)) {
+            return collect();
+        }
+
+        return DB::table('map_events as e')
+            ->join('map_teams as t', 't.id', '=', 'e.team_id')
+            ->join('users as u', 'u.id', '=', 'e.user_id')
+            ->where('e.created_at', '>=', $since)
+            ->where('u.is_admin', false)
+            ->orderByDesc('e.id')->limit(self::LIMIT)
+            ->get(['e.id', 'e.region', 'e.created_at', 't.name as team', 'u.name'])
+            ->map(fn ($e) => self::entry(
+                'm' . $e->id,
+                new User(['name' => $e->name]),
+                '«' . $e->team . '» komandası üçün ' . (MapWar::REGIONS[$e->region][1] ?? $e->region) . ' tutdu',
+                'fa fa-flag',
+                Carbon::parse($e->created_at),
             ));
     }
 
