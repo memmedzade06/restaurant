@@ -23,7 +23,7 @@
 <section class="section pt-4 games-scene">
     <div class="container">
         {{-- Xəbər lenti: adminin xəbərləri (Admin → Xəbər lenti) və canlı hadisələr (kim nə qazandı, son 7 gün).
-             Sağdan sola fasiləsiz axır, üstünə gələndə dayanır; canlı hadisələr "İndi saytda" ilə birlikdə yenilənir --}}
+             Sağdan sola fasiləsiz axır (siçanla dayanmır); canlı hadisələr "İndi saytda" ilə birlikdə yenilənir --}}
         <div class="news-strip{{ $news->isEmpty() && empty($feed) ? ' d-none' : '' }}" id="news-strip" role="region" aria-label="Xəbərlər">
             <span class="news-strip-tag"><i class="fa fa-bullhorn"></i><span>Xəbərlər</span></span>
             <div class="news-strip-track">

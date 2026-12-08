@@ -763,7 +763,7 @@ a.user-points-link:hover { color: var(--wine); }
             mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
 .news-marquee { display: flex; width: max-content; }
 .news-marquee.is-running { animation: news-scroll var(--news-duration, 30s) linear infinite; }
-.news-strip:hover .news-marquee, .news-marquee.is-paused { animation-play-state: paused; }
+.news-marquee.is-paused { animation-play-state: paused; } /* yalnız klaviatura ilə linkə gələndə; siçanla dayanmır */
 .news-run { display: flex; flex: none; }
 .news-item { flex: none; white-space: nowrap; font-size: 14.5px; font-weight: 700; color: var(--dark); text-decoration: none; line-height: 28px; }
 .news-item::after { content: '✦'; color: var(--primary-dark); margin: 0 26px; font-size: 11px; vertical-align: 1px; }
