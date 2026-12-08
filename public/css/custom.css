@@ -144,8 +144,8 @@ img { max-width: 100%; }
     content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 60px;
     background: var(--cream); clip-path: ellipse(75% 100% at 50% 100%);
 }
-/* Oyun səhifələrində başlığın altındakı krem dalğa nazik olsun — altdakı tünd xalçalı fonla qalın zolaq yaratmasın */
-.page-hero:has(+ .games-scene)::after { height: 18px; }
+/* Oyun səhifələrində başlığın altındakı dalğa nazik və qara olsun — altdakı tünd xalçalı fonla açıq zolaq yaratmasın */
+.page-hero:has(+ .games-scene)::after { height: 18px; background: var(--dark); }
 .page-hero h1 { color: #fff; font-size: clamp(36px, 5vw, 56px); margin-bottom: 10px; }
 .page-hero p { color: rgba(255, 255, 255, .8); margin: 0; }
 
