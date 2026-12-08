@@ -71,6 +71,34 @@
                     </div>
                 </a>
             </div>
+            {{-- Xəritə savaşı — oyunların birincisi --}}
+            @if (config('games.map.enabled', true))
+            <div class="col-md-6 col-lg-4">
+                <a href="{{ route('games.map') }}" class="game-card">
+                    <div class="game-art mw-art">
+                        {{-- oyunun öz xəritəsi: bəzi rayonlar növbə ilə komanda rənglərinə boyanır, Aranda bayraq --}}
+                        <svg class="mw-art-svg" viewBox="0 0 {{ implode(' ', \App\Services\MapWar::MAP_SIZE) }}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+                            <image href="{{ asset('images/games/az-map.webp') }}?v=3" x="0" y="0" width="{{ \App\Services\MapWar::MAP_SIZE[0] }}" height="{{ \App\Services\MapWar::MAP_SIZE[1] }}"/>
+                            @foreach (['gence', 'abseron', 'qarabag', 'lenkeran', 'seki'] as $i => $key)
+                                <polygon class="mw-art-zone mw-art-zone-{{ $i % 4 }}" style="animation-delay: {{ $i * 1.2 }}s" points="{{ \App\Services\MapShapes::SHAPES[$key] }}"/>
+                            @endforeach
+                            <g transform="translate(745 420) scale(4)">
+                                <g class="mw-art-flag">
+                                    <rect x="0" y="0" width="3" height="34" rx="1.5" fill="#fff"/>
+                                    <path d="M3 2 h22 l-6 7 l6 7 h-22z" fill="#E9A23B"/>
+                                </g>
+                            </g>
+                        </svg>
+                    </div>
+                    <div class="game-body">
+                        <span class="market-feature-tag mw-new-tag"><i class="fa fa-users me-1"></i>Komanda oyunu</span>
+                        <h4>Xəritə savaşı</h4>
+                        <p>Komanda yarat, dostlarını dəvət et, suallara cavab verib bölgələri tut. Həftənin qalibləri <b>xal</b> qazanır!</p>
+                        <span class="game-go">Oyna <i class="fa fa-arrow-right ms-1"></i></span>
+                    </div>
+                </a>
+            </div>
+            @endif
             <div class="col-md-6 col-lg-4">
                 <a href="{{ route('games.stack') }}" class="game-card">
                     <div class="game-art stack-art">
@@ -366,33 +394,6 @@
                     </div>
                 </a>
             </div>
-            @if (config('games.map.enabled', true))
-            <div class="col-md-6 col-lg-4">
-                <a href="{{ route('games.map') }}" class="game-card">
-                    <div class="game-art mw-art">
-                        {{-- oyunun öz xəritəsi: bəzi rayonlar növbə ilə komanda rənglərinə boyanır, Aranda bayraq --}}
-                        <svg class="mw-art-svg" viewBox="0 0 {{ implode(' ', \App\Services\MapWar::MAP_SIZE) }}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-                            <image href="{{ asset('images/games/az-map.webp') }}?v=3" x="0" y="0" width="{{ \App\Services\MapWar::MAP_SIZE[0] }}" height="{{ \App\Services\MapWar::MAP_SIZE[1] }}"/>
-                            @foreach (['gence', 'abseron', 'qarabag', 'lenkeran', 'seki'] as $i => $key)
-                                <polygon class="mw-art-zone mw-art-zone-{{ $i % 4 }}" style="animation-delay: {{ $i * 1.2 }}s" points="{{ \App\Services\MapShapes::SHAPES[$key] }}"/>
-                            @endforeach
-                            <g transform="translate(745 420) scale(4)">
-                                <g class="mw-art-flag">
-                                    <rect x="0" y="0" width="3" height="34" rx="1.5" fill="#fff"/>
-                                    <path d="M3 2 h22 l-6 7 l6 7 h-22z" fill="#E9A23B"/>
-                                </g>
-                            </g>
-                        </svg>
-                    </div>
-                    <div class="game-body">
-                        <span class="market-feature-tag mw-new-tag"><i class="fa fa-users me-1"></i>Komanda oyunu</span>
-                        <h4>Xəritə savaşı</h4>
-                        <p>Komanda yarat, dostlarını dəvət et, suallara cavab verib bölgələri tut. Həftənin qalibləri <b>xal</b> qazanır!</p>
-                        <span class="game-go">Oyna <i class="fa fa-arrow-right ms-1"></i></span>
-                    </div>
-                </a>
-            </div>
-            @endif
         </div>
 
         {{-- Liderlər: bütün liderlər cədvəlləri bir düymənin altında, bir kliklə açılır --}}
