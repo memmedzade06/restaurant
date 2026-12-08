@@ -99,6 +99,7 @@ class User extends Authenticatable
         'phone_verified_at' => 'datetime',
         'telegram_token_expires_at' => 'datetime',
         'map_team_joined_at' => 'datetime',
+        'map_left_at' => 'datetime',
         'last_seen_at' => 'datetime',
         'is_admin' => 'boolean',
         'referral_rewarded_at' => 'datetime',

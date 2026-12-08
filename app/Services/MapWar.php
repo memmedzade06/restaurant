@@ -88,6 +88,20 @@ class MapWar
         return $until->isFuture() ? $until : null;
     }
 
+    /**
+     * Komandadan çıxan oyunçu yeni komandaya (və ya öz yeni komandasına) yalnız növbəti həftə qoşula bilər —
+     * həftənin ortasında qalib gələn komandaya keçib xal almaq olmasın. Qoşulmaq nə vaxt mümkündür; indi olarsa — null.
+     */
+    public static function rejoinLockedUntil(User $user): ?CarbonImmutable
+    {
+        if (! $user->map_left_at) {
+            return null;
+        }
+        $until = CarbonImmutable::parse($user->map_left_at)->setTimezone(self::TZ)->startOfWeek()->addWeek();
+
+        return $until->isFuture() ? $until : null;
+    }
+
     public static function cleanName(string $name): string
     {
         return trim(preg_replace('/\s+/u', ' ', $name));
@@ -221,7 +235,7 @@ class MapWar
         if ($until) {
             throw ValidationException::withMessages(['team' => 'Komandadan ' . $until->setTimezone(self::TZ)->format('d.m H:i') . '-dən sonra çıxmaq olar.']);
         }
-        $user->forceFill(['map_team_id' => null])->save();
+        $user->forceFill(['map_team_id' => null, 'map_left_at' => now()])->save();
         self::dropIfEmpty($old);
     }
 
@@ -230,9 +244,19 @@ class MapWar
         if (! self::canPlay($user)) {
             throw ValidationException::withMessages(['team' => 'Xəritə savaşında təsdiqlənmiş qonaqlar və adminlər oynaya bilər.']);
         }
-        if ($user->map_team_id && ($until = self::switchLockedUntil($user))) {
-            throw ValidationException::withMessages(['team' => 'Komandanı ' . $until->setTimezone(self::TZ)->format('d.m H:i') . '-dən sonra dəyişmək olar.']);
+        // komandası olan başqa komandaya birbaşa keçə bilməz: əvvəl çıxmalı, yeni komanda — növbəti həftədən
+        if ($user->map_team_id) {
+            throw ValidationException::withMessages(['team' => 'Siz artıq komandadasınız. Başqa komandaya keçmək üçün əvvəlcə komandadan çıxın — yeni komandaya gələn həftə qoşula bilərsiniz.']);
         }
+        if ($until = self::rejoinLockedUntil($user)) {
+            throw ValidationException::withMessages(['team' => 'Komandadan çıxdığınız üçün yeni komandaya ' . self::dayLabel($until) . ' qoşula bilərsiniz (həftə yeni başlayanda).']);
+        }
+    }
+
+    /** "bazar ertəsi, 15.12" */
+    public static function dayLabel(CarbonImmutable $at): string
+    {
+        return 'bazar ertəsi, ' . $at->setTimezone(self::TZ)->format('d.m');
     }
 
     private static function moveTo(User $user, MapTeam $team): void
@@ -388,6 +412,8 @@ class MapWar
             'attacksLeft' => self::canPlay($user) ? self::attacksLeft($user) : 0,
             'power' => (int) DB::table('map_contributions')->where(['week' => self::week(), 'user_id' => $user->id])->sum('power'),
             'switchAt' => $user->map_team_id && $until ? $until->setTimezone(self::TZ)->format('d.m H:i') : null,
+            // komandadan çıxıb: yeni komandaya nə vaxt qoşula bilər
+            'rejoinAt' => ! $user->map_team_id && ($rejoin = self::rejoinLockedUntil($user)) ? self::dayLabel($rejoin) : null,
             'inviteUrl' => self::inviteUrl($user),
             // mənim göndərdiyim (gözləyən) sorğu
             'request' => ($r = DB::table('map_join_requests as r')->join('map_teams as t', 't.id', '=', 'r.team_id')

@@ -237,6 +237,11 @@
                 c.addEventListener('click', function () { act(cfg.urls.cancel); });
                 box.appendChild(c);
             }
+            if (me.rejoinAt) {
+                // komandadan çıxıb — yeni komandaya yalnız növbəti həftə
+                box.appendChild(el('p', 'mw-hint', 'Komandadan çıxdığınız üçün yeni komanda yarada və ya başqa komandaya qoşula bilərsiniz: ' + me.rejoinAt + ' (həftə yeni başlayanda).'));
+                return;
+            }
             box.appendChild(el('p', 'small text-muted', 'Yeni komanda yaradın və dostlarınızı dəvət edin. Başqa komandaya qoşulmaq üçün onun üzvündən dəvət linki istəyin.'));
             var f = el('form', 'mw-create');
             var inp = el('input', 'form-control');
@@ -300,7 +305,7 @@
 
         var lv = el('button', 'btn btn-sm btn-link text-muted p-0 mt-2', 'Komandadan çıx'); lv.type = 'button';
         if (me.switchAt) { lv.disabled = true; lv.textContent = 'Komandadan ' + me.switchAt + '-dən sonra çıxmaq olar'; }
-        lv.addEventListener('click', function () { if (confirm('Komandadan çıxırsınız? Yenidən qoşulmaq üçün dəvət lazım olacaq.')) act(cfg.urls.leave); });
+        lv.addEventListener('click', function () { if (confirm('Komandadan çıxırsınız? Yeni komandaya yalnız gələn həftə (bazar ertəsi) qoşula bilərsiniz, qoşulmaq üçün də yenə dəvət lazım olacaq.')) act(cfg.urls.leave); });
         box.appendChild(lv);
     }
 
@@ -343,7 +348,9 @@
             t.appendChild(el('b', null, '«' + cfg.invite.team + '»'));
             t.appendChild(document.createTextNode(' komandasına dəvət edir.'));
             inv.appendChild(t);
-            if (me.canPlay) {
+            if (me.canPlay && me.rejoinAt) {
+                inv.appendChild(el('span', 'small', 'Sorğunu ' + me.rejoinAt + ' göndərə bilərsiniz.'));
+            } else if (me.canPlay) {
                 var b = el('button', 'btn btn-primary btn-sm', 'Qoşulma sorğusu göndər'); b.type = 'button';
                 b.addEventListener('click', function () { act(cfg.urls.request).then(function () { cfg.invite = null; renderBanners(); }); });
                 inv.appendChild(b);

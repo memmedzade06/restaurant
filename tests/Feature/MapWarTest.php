@@ -226,6 +226,44 @@ class MapWarTest extends TestCase
         $this->assertSame(0, MapTeam::count()); // üzvü qalmayan komanda silinir
     }
 
+    public function test_after_leaving_player_joins_new_team_only_next_week(): void
+    {
+        // çərşənbə günü: oyunçu komandaya qoşulub, 8 gün sonra (növbəti həftənin cümə axşamı) çıxır
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-02 12:00', 'Asia/Baku'));
+        $a = $this->captain('Birinci');
+        $b = $this->captain('İkinci');
+        $p = $this->user();
+        $reqId = $this->requestVia($a, $p);
+        $this->actingAs($a)->postJson(route('games.map.request.decide', $reqId), ['approve' => 1])->assertOk();
+
+        // komandası olan başqa komandaya birbaşa keçə bilməz
+        $this->actingAs($p->fresh())->get(MapWar::inviteUrl($b->fresh()));
+        $this->actingAs($p->fresh())->postJson(route('games.map.request'))->assertStatus(422)
+            ->assertJsonFragment(['Siz artıq komandadasınız. Başqa komandaya keçmək üçün əvvəlcə komandadan çıxın — yeni komandaya gələn həftə qoşula bilərsiniz.']);
+
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-10 18:00', 'Asia/Baku'));
+        $this->actingAs($p->fresh())->postJson(route('games.map.team.leave'))->assertOk();
+        $this->assertNull($p->fresh()->map_team_id);
+
+        // bu həftə nə yeni komanda yarada, nə sorğu göndərə bilər
+        $msg = 'Komandadan çıxdığınız üçün yeni komandaya bazar ertəsi, 14.12 qoşula bilərsiniz (həftə yeni başlayanda).';
+        $this->actingAs($p->fresh())->postJson(route('games.map.team.create'), ['name' => 'Qaçaqlar'])->assertStatus(422)->assertJsonFragment([$msg]);
+        $this->actingAs($p->fresh())->get(MapWar::inviteUrl($b->fresh()));
+        $this->actingAs($p->fresh())->postJson(route('games.map.request'))->assertStatus(422)->assertJsonFragment([$msg]);
+        $this->assertSame('bazar ertəsi, 14.12', MapWar::me($p->fresh())['rejoinAt']);
+
+        // bazar günü axşam da hələ olmur, bazar ertəsi 00:00-dan olur
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-13 23:59', 'Asia/Baku'));
+        $this->assertNotNull(MapWar::rejoinLockedUntil($p->fresh()));
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-14 00:01', 'Asia/Baku'));
+        $this->assertNull(MapWar::me($p->fresh())['rejoinAt']);
+        $this->actingAs($p->fresh())->get(MapWar::inviteUrl($b->fresh()));
+        $this->actingAs($p->fresh())->postJson(route('games.map.request'))->assertOk();
+        $reqId = (int) DB::table('map_join_requests')->where(['user_id' => $p->id, 'status' => 'pending'])->value('id');
+        $this->actingAs($b->fresh())->postJson(route('games.map.request.decide', $reqId), ['approve' => 1])->assertOk();
+        $this->assertSame($b->fresh()->map_team_id, $p->fresh()->map_team_id);
+    }
+
     public function test_attack_adds_power_and_captures_region(): void
     {
         $captain = $this->captain();
