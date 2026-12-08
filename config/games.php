@@ -13,6 +13,9 @@
 
 return [
 
+    // "Qum saatı": balansdakı xal zamanla azalır — hər 24 saatda bu qədər xal (0-a qədər), xal yığılıb qalmasın,
+    // tez xərclənsin. Ofisiant və adminlərə aid deyil. 0 — söndürülüb.
+    'points_decay_per_day' => (float) env('POINTS_DECAY_PER_DAY', 1),
     // ofisiant müştərinin hədiyyə kuponunu təsdiqləyəndə (QR və ya "İstifadə olundu") balansına yazılan xal
     'waiter_redeem_points' => (float) env('WAITER_REDEEM_POINTS', 0.5),
     // ofisiantın balansı bu qədər xala çatanda restoran ona pul mükafatı verir: xallar balansdan

@@ -27,6 +27,7 @@ class PointLog extends Model
         'waiter' => ['Kupon təsdiqi', 'fa-concierge-bell'],
         'waiter_reward' => ['Restoran mükafatı', 'fa-money-bill-wave'],
         'admin' => ['Admin düzəlişi', 'fa-user-shield'],
+        'decay' => ['Qum saatı', 'fa-hourglass-half'],
     ];
 
     protected $fillable = ['user_id', 'amount', 'source', 'related_user_id', 'admin_id', 'meta', 'note', 'restored', 'created_at'];

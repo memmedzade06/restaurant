@@ -46,7 +46,7 @@
     <link href="{{ asset('lib/owlcarousel/assets/owl.carousel.min.css') }}" rel="stylesheet">
     <link href="{{ asset('css/bootstrap.min.css') }}" rel="stylesheet">
     <link href="{{ asset('css/style.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/custom.css') }}?v=81" rel="stylesheet">
+    <link href="{{ asset('css/custom.css') }}?v=82" rel="stylesheet">
     <link href="{{ asset('css/games.css') }}?v=78" rel="stylesheet">
     @yield('css')
 </head>
@@ -196,6 +196,11 @@
 <script src="{{ asset('js/main.js') }}?v=4"></script>
 <script src="{{ asset('js/games/rules.js') }}?v=3"></script>{{-- oyun səhifələrində əvvəlcə qaydalar pəncərəsi --}}
 <script src="{{ asset('js/password-toggle.js') }}?v=1"></script>{{-- şifrə sahələrində göz düyməsi --}}
+@if (\App\Services\PointsDecay::applies(auth()->user()))
+    {{-- "qum saatı": balans rəqəmləri canlı azalır --}}
+    <script>window.POINTS_DECAY = @json(\App\Services\PointsDecay::state());</script>
+    <script src="{{ asset('js/points-live.js') }}?v=1"></script>
+@endif
 @include('frontend.partials.registered-modal')
 @include('frontend.partials.points-market-modal')
 @include('frontend.partials.earn-more')

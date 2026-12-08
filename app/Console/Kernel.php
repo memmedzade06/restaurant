@@ -16,6 +16,8 @@ class Kernel extends ConsoleKernel
         $schedule->command('nard:finalize-day')->dailyAt('00:01')->timezone('Asia/Baku');
         // Müddəti bitmiş bütün hədiyyə kuponlarının silinməsi (sayt açılanda da işləyir)
         $schedule->command('prizes:prune')->everyMinute()->withoutOverlapping();
+        // "Qum saatı": balanslardakı xal zamanla azalır (sayt açılanda da işləyir)
+        $schedule->command('points:decay')->everyMinute()->withoutOverlapping();
     }
 
     /**

@@ -62,7 +62,7 @@
                         <a href="{{ route('market') }}" class="acc-more"><i class="fa fa-gift me-1"></i>Hədiyyə marketi <i class="fa fa-arrow-right ms-1"></i></a></div>
                     <div class="points-box">
                         <div class="points-balance">
-                            <span class="points-num">{{ $fmt($me->points) }}</span>
+                            <span class="points-num">@include('frontend.partials.live-points', ['points' => $me->points, 'user' => $me])</span>
                             <span class="points-label">xal</span>
                         </div>
                         <ul class="account-list points-levels">
@@ -75,6 +75,7 @@
                             @endif
                         </ul>
                     </div>
+                    @include('frontend.partials.points-decay-note', ['points' => $me->points, 'user' => $me])
 
                     {{-- xal tarixçəsi: balans necə yığılıb --}}
                     <h6 class="acc-sub" id="tarixce"><i class="fa fa-history me-2"></i>Xal tarixçəsi</h6>

@@ -5,7 +5,9 @@
         <i class="fa fa-gift"></i>
         <span>Hədiyyə marketi</span>
         @auth
-            <b class="market-link-balance"><i class="fa fa-star"></i>{{ \App\Services\Referrals::format((float) auth()->user()->points) }}</b>
+            <b class="market-link-balance"><i class="fa fa-star"></i>@include('frontend.partials.live-points', ['points' => auth()->user()->points, 'user' => auth()->user()])@if (\App\Services\PointsDecay::applies(auth()->user()))
+                    @include('frontend.partials.hourglass')
+                @endif</b>
         @endauth
     </a>
 </div>

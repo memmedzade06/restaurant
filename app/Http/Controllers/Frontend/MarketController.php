@@ -168,6 +168,7 @@ class MarketController extends Controller
         $cost = array_sum(array_map(fn ($i) => (float) $i['cost'], $picked));
         $need = array_sum(array_map(fn ($i) => self::shares($i), $picked));
         $user = $request->user();
+        \App\Services\PointsDecay::run(); // "qum saatı": balans ekrandakı kimi olsun (azalmış xal xərclənməsin)
 
         $result = DB::transaction(function () use ($user, $picked, $cost, $need) {
             // eyni istifadəçinin eyni anda gələn sorğuları növbəyə düzülür — gündəlik limiti keçmək olmur

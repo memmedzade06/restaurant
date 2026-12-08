@@ -56,11 +56,11 @@
                 <div class="acc-card market-balance mb-4">
                     @if ($verified)
                         <div class="points-balance small-ball">
-                            <span class="points-num">{{ $fmt($balance) }}</span>
+                            <span class="points-num">@include('frontend.partials.live-points', ['points' => $balance, 'user' => auth()->user()])</span>
                             <span class="points-label">xal</span>
                         </div>
                         <div class="flex-grow-1">
-                            <h5 class="mb-1">Balansınız: {{ $fmt($balance) }} xal</h5>
+                            <h5 class="mb-1">Balansınız: @include('frontend.partials.live-points', ['points' => $balance, 'user' => auth()->user()]) xal</h5>
                             <p class="mb-2 text-muted">Xal qazanmaq üçün profilinizdəki linki və ya QR kodu dostlarınızla paylaşın.
                                 <a href="{{ route('account') }}#xallar" class="fw-bold">Xal qazan <i class="fa fa-arrow-right ms-1"></i></a></p>
                             <span class="market-left {{ $limitReached ? 'is-out' : '' }}">
@@ -70,6 +70,7 @@
                                     <i class="fa fa-gift me-1"></i>Bu gün: <b>{{ $left }}</b> / {{ $perDay }} hədiyyə qalıb
                                 @endif
                             </span>
+                            @include('frontend.partials.points-decay-note', ['points' => $balance, 'user' => auth()->user()])
                         </div>
                     @else
                         <div class="acc-ico big"><i class="fa fa-lock"></i></div>

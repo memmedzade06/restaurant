@@ -12,7 +12,9 @@
                 {{-- Balans: dəvət və oyun bonuslarından toplanan xallar (Hədiyyə marketində hədiyyəyə çevrilir) --}}
                 <a href="{{ route('market') }}" class="hero-points" title="Hədiyyə marketinə keç">
                     <span class="hero-points-ico"><i class="fa fa-star"></i></span>
-                    <span class="hero-points-text">Balansınız: <b>{{ \App\Services\Referrals::format((float) auth()->user()->points) }} xal</b></span>
+                    <span class="hero-points-text">Balansınız: <b>@include('frontend.partials.live-points', ['points' => auth()->user()->points, 'user' => auth()->user()]) xal</b>@if (\App\Services\PointsDecay::applies(auth()->user()))
+                        @include('frontend.partials.hourglass')
+                    @endif</span>
                     <span class="hero-points-go">Hədiyyə marketi <i class="fa fa-arrow-right ms-1"></i></span>
                 </a>
             @endif

@@ -39,6 +39,7 @@ class Kernel extends HttpKernel
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
             \App\Http\Middleware\TrackLastSeen::class,
             \App\Http\Middleware\PruneExpiredPrizes::class, // vaxtı keçmiş kuponları silir (cavabdan sonra)
+            \App\Http\Middleware\DecayPoints::class,        // "qum saatı": balanslardakı xalı zamanla azaldır (cavabdan sonra)
         ],
 
         'api' => [

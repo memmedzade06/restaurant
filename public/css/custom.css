@@ -1165,3 +1165,26 @@ body.has-chat-fab.has-verify-bar .back-to-top { bottom: 218px; }
 .broadcast-item { padding: 12px 14px; border-radius: 12px; background: var(--cream); border: 1px solid #f0e4d4; }
 .broadcast-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
 .broadcast-body { white-space: pre-wrap; word-break: break-word; color: var(--text); }
+
+/* "Qum saatı": balansdakı xal zamanla azalır */
+.hourglass { width: 14px; height: 18px; display: inline-block; vertical-align: -3px; overflow: visible; }
+.hourglass-lg { width: 34px; height: 46px; flex: none; }
+.hourglass .hg-glass { fill: rgba(255, 255, 255, .25); stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; }
+.hourglass .hg-cap { fill: currentColor; }
+.hourglass .hg-sand { fill: #e0a21b; }
+.hourglass .hg-sand-top { transform-box: fill-box; transform-origin: bottom; animation: hgTop 6s linear infinite; }
+.hourglass .hg-sand-bot { transform-box: fill-box; transform-origin: bottom; animation: hgBot 6s linear infinite; }
+.hourglass .hg-stream { animation: hgStream 6s linear infinite; }
+.hourglass .hg-body { transform-box: view-box; transform-origin: 12px 16px; animation: hgFlip 6s ease-in-out infinite; }
+@keyframes hgTop { 0% { transform: translateY(0); } 90%, 100% { transform: translateY(100%); } }
+@keyframes hgBot { 0% { transform: translateY(100%); } 90%, 100% { transform: translateY(0); } }
+@keyframes hgStream { 0%, 88% { opacity: 1; } 90%, 100% { opacity: 0; } }
+@keyframes hgFlip { 0%, 92% { transform: rotate(0); } 100% { transform: rotate(180deg); } }
+@media (prefers-reduced-motion: reduce) { .hourglass * { animation: none !important; } }
+.live-points { font-variant-numeric: tabular-nums; }
+.points-decay { display: flex; gap: 12px; align-items: center; margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: #fff6e3; border: 1px dashed #e0a21b; color: #3A0D0D; font-size: 14px; line-height: 1.45; }
+.points-decay b { display: block; font-size: 15px; }
+.points-decay span { display: block; }
+.points-decay-left { margin-top: 4px; font-weight: 700; color: #b3261e; }
+.points-decay-left b { display: inline; font-variant-numeric: tabular-nums; }
+.points-balance .points-num .live-points { font-size: .78em; }
