@@ -58,7 +58,8 @@ class MapController extends Controller
                 ],
             ],
             'rewards' => [
-                'winner' => (float) MapWar::config('winner_points', 5),
+                'places' => array_map('floatval', array_values((array) MapWar::config('place_points', [5, 4, 3]))),
+                'winner' => (float) MapWar::config('winner_points', 1),
                 'minPower' => (int) MapWar::config('min_power', 3),
             ],
         ]);

@@ -448,16 +448,36 @@ class MapWar
                 'regions' => $winnerId ? (int) $counts[$winnerId] : 0, 'updated_at' => $now,
             ]);
 
-            // qalib komandanın aktiv üzvləri
-            $winnerPoints = (float) self::config('winner_points', 5);
-            if ($winner && $winnerPoints > 0) {
-                $ids = DB::table('map_contributions')->where(['week' => $week, 'team_id' => $winner->id])
-                    ->where('power', '>=', (int) self::config('min_power', 3))->pluck('user_id');
-                foreach (User::whereIn('id', $ids)->get() as $u) {
-                    self::reward($u, $winnerPoints, ['type' => 'winner', 'team' => $winner->name, 'week' => $week]);
+            // qalib komandanın aktiv üzvləri: həftədə qazandıqları gücə görə sıralanır (bərabərlikdə — gücə
+            // əvvəl çatan öndədir). 1-ci, 2-ci, 3-cü yerə place_points, qalanlara winner_points.
+            // Sıraya yalnız xal ala bilənlər (təsdiqlənmiş qonaqlar) düşür — admin yer tutmur.
+            if ($winner) {
+                $rows = DB::table('map_contributions')->where(['week' => $week, 'team_id' => $winner->id])
+                    ->where('power', '>=', (int) self::config('min_power', 3))
+                    ->orderByDesc('power')->orderBy('updated_at')->orderBy('id')->get(['user_id', 'power']);
+                $users = User::whereIn('id', $rows->pluck('user_id'))->get()->keyBy('id');
+                $place = 0;
+                foreach ($rows as $row) {
+                    $u = $users[$row->user_id] ?? null;
+                    if (! $u || ! $u->isVerified() || ! $u->earnsGamePoints()) {
+                        continue;
+                    }
+                    $place++;
+                    $points = self::placePoints($place);
+                    if ($points > 0) {
+                        self::reward($u, $points, ['type' => 'winner', 'team' => $winner->name, 'week' => $week, 'place' => $place, 'power' => (int) $row->power]);
+                    }
                 }
             }
         });
+    }
+
+    /** Qalib komandada $place-ci yerə verilən xal: ilk yerlər place_points-dən (5, 4, 3), qalanlar winner_points (1) */
+    public static function placePoints(int $place): float
+    {
+        $places = array_values((array) self::config('place_points', [5, 4, 3]));
+
+        return (float) ($places[$place - 1] ?? self::config('winner_points', 1));
     }
 
     private static function reward(User $user, float $points, array $meta): void

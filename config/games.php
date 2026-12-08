@@ -230,8 +230,10 @@ return [
         'team_max_members' => (int) env('MAP_TEAM_MAX_MEMBERS', 30),
         'switch_days' => 7,                                         // komandaya qoşulandan sonra bu qədər gün başqasına keçmək olmur
         // Həftənin mükafatları (xal, Hədiyyə marketində xərclənir; yalnız təsdiqlənmiş qonaqlara):
-        // xal yalnız qalib komandaya: onun ən azı min_power güc qazandıran hər üzvünə winner_points
-        'winner_points' => (float) env('MAP_WINNER_POINTS', 5),
+        // xal yalnız qalib komandaya, ən azı min_power güc qazanan üzvlərə, həftəlik gücə görə yerlə:
+        // 1-ci yer 5, 2-ci 4, 3-cü 3 xal (.env: MAP_PLACE_POINTS="5,4,3"), qalan üzvlərin hər biri winner_points
+        'place_points' => array_map('floatval', array_filter(explode(',', (string) env('MAP_PLACE_POINTS', '5,4,3')), 'strlen')),
+        'winner_points' => (float) env('MAP_WINNER_POINTS', 1),
         'min_power' => (int) env('MAP_MIN_POWER', 3),
     ],
 

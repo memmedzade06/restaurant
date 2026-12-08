@@ -50,7 +50,14 @@
                             <li>Komanda yaradın və adını özünüz seçin. Komandaya <b>yalnız dəvətlə</b> qoşulmaq olar: dostunuza öz linkinizi göndərin, sorğusunu <b>siz</b> təsdiqləyin.</li>
                             <li>Bölgəni seçib hücum edin: {{ $map['perAttack'] }} sual, hər birinə {{ $map['seconds'] }} saniyə. Hər düz cavab bölgəyə komandanıza +1 güc verir.</li>
                             <li>Bölgə ən çox gücü olan komandanındır. Gündə {{ $map['attacksPerDay'] }} hücum.</li>
-                            <li>Həftə bazar günü bitir. Ən çox bölgəsi olan komanda qalib olur (bərabərlikdə — ümumi gücü çox olan). Xal <b>yalnız qalib komandaya</b> verilir: həftədə ən azı {{ $rewards['minPower'] }} güc qazanan hər üzvü <b>+{{ \App\Services\Referrals::format($rewards['winner']) }} xal</b> alır.</li>
+                            <li>Həftə bazar günü bitir. Ən çox bölgəsi olan komanda qalib olur (bərabərlikdə — ümumi gücü çox olan). Xal <b>yalnız qalib komandaya</b> verilir — üzvlər həftədə qazandıqları gücə görə sıralanır:
+                                @foreach ($rewards['places'] as $i => $p)
+                                    <b>{{ \App\Http\Controllers\Frontend\QuizController::ordinal($i + 1) }} yer +{{ \App\Services\Referrals::format($p) }} xal</b>,
+                                @endforeach
+                                @if ($rewards['winner'] > 0)
+                                    qalan üzvlərin hər biri <b>+{{ \App\Services\Referrals::format($rewards['winner']) }} xal</b>.
+                                @endif
+                                Xal almaq üçün həftədə ən azı {{ $rewards['minPower'] }} güc qazanmaq lazımdır.</li>
                             <li>Bazar ertəsi xəritə təzədən başlayır.</li>
                         </ul>
                     </div>

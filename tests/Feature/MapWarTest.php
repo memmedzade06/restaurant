@@ -330,12 +330,50 @@ class MapWarTest extends TestCase
         $this->assertSame('Qaliblər', $result->winner_name);
         $this->assertSame(3, (int) $result->regions);
 
-        // xal yalnız qalib komandaya: a (6 güc) +5; lazy qalib komandadadır, amma min_power-dən az; b uduzan komandadır
+        // xal yalnız qalib komandaya: a (6 güc, 1-ci yer) +5; lazy qalib komandadadır, amma min_power-dən az; b uduzan komandadır
         $this->assertEqualsWithDelta($before[$a->id] + 5, (float) $a->fresh()->points, 0.001);
         $this->assertEqualsWithDelta($before[$b->id], (float) $b->fresh()->points, 0.001);
         $this->assertEqualsWithDelta($before[$lazy->id], (float) $lazy->fresh()->points, 0.001);
         $this->assertSame(1, DB::table('point_logs')->where(['user_id' => $a->id, 'source' => 'map'])->count());
         $this->assertSame(0, DB::table('point_logs')->whereIn('user_id', [$b->id, $lazy->id])->where('source', 'map')->count());
+    }
+
+    public function test_winner_team_members_get_points_by_place(): void
+    {
+        $a = $this->captain('Qaliblər');
+        $members = [];
+        foreach ([1, 2, 3, 4] as $n) {
+            $m = $this->user();
+            $reqId = $this->requestVia($a, $m);
+            $this->actingAs($a)->postJson(route('games.map.request.decide', $reqId), ['approve' => 1])->assertOk();
+            $members[] = $m->fresh();
+        }
+        $admin = $this->user(User::TYPE_ADMIN);
+        $reqId = $this->requestVia($a, $admin);
+        $this->actingAs($a)->postJson(route('games.map.request.decide', $reqId), ['approve' => 1])->assertOk();
+        [$m1, $m2, $m3, $m4] = $members;
+
+        $this->travel(-7)->days();
+        $week = MapWar::week();
+        MapWar::addPower($admin->fresh(), 'quba', 20);   // admin xal almır və yer tutmur
+        MapWar::addPower($m3, 'gence', 9);               // 1-ci yer
+        MapWar::addPower($a, 'abseron', 7);              // 2-ci yer
+        MapWar::addPower($m1, 'seki', 5);                // 3-cü yer
+        MapWar::addPower($m2, 'sirvan', 4);              // qalan üzv
+        MapWar::addPower($m4, 'aran', 2);                // min_power-dən az — heç nə
+        $this->travelBack();
+
+        $before = collect([$admin, $m3, $a, $m1, $m2, $m4])->mapWithKeys(fn ($u) => [$u->id => (float) $u->fresh()->points]);
+        MapWar::finalizeWeek($week);
+
+        foreach ([[$admin, 0], [$m3, 5], [$a, 4], [$m1, 3], [$m2, 1], [$m4, 0]] as [$u, $got]) {
+            $this->assertEqualsWithDelta($before[$u->id] + $got, (float) $u->fresh()->points, 0.001, "user {$u->id}");
+        }
+        $this->assertSame([1, 2, 3, 4], DB::table('point_logs')->whereIn('user_id', [$m3->id, $a->id, $m1->id, $m2->id])
+            ->where('source', 'map')->orderByDesc('amount')->pluck('meta')->map(fn ($m) => json_decode($m, true)['place'])->all());
+
+        $this->actingAs($m1)->get(route('games.map'))->assertOk()
+            ->assertSee('1-ci yer +5 xal')->assertSee('2-ci yer +4 xal')->assertSee('3-cü yer +3 xal')->assertSee('+1 xal');
     }
 
     public function test_admin_renames_and_deletes_team(): void
