@@ -234,7 +234,7 @@ return [
         'switch_days' => 7,                                         // komandaya qoşulandan sonra bu qədər gün başqasına keçmək olmur
         // Həftənin mükafatları (xal, Hədiyyə marketində xərclənir; yalnız təsdiqlənmiş qonaqlara):
         // xal yalnız qalib komandaya: onun ən azı min_power güc qazandıran hər üzvünə winner_points
-        'winner_points' => (float) env('MAP_WINNER_POINTS', 1),
+        'winner_points' => (float) env('MAP_WINNER_POINTS', 5),
         'min_power' => (int) env('MAP_MIN_POWER', 3),
     ],
 

@@ -441,7 +441,7 @@ class MapWar
             ]);
 
             // qalib komandanın aktiv üzvləri
-            $winnerPoints = (float) self::config('winner_points', 1);
+            $winnerPoints = (float) self::config('winner_points', 5);
             if ($winner && $winnerPoints > 0) {
                 $ids = DB::table('map_contributions')->where(['week' => $week, 'team_id' => $winner->id])
                     ->where('power', '>=', (int) self::config('min_power', 3))->pluck('user_id');

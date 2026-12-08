@@ -302,8 +302,8 @@ class MapWarTest extends TestCase
         $this->assertSame('Qaliblər', $result->winner_name);
         $this->assertSame(3, (int) $result->regions);
 
-        // xal yalnız qalib komandaya: a (6 güc) +1; lazy qalib komandadadır, amma min_power-dən az; b uduzan komandadır
-        $this->assertEqualsWithDelta($before[$a->id] + 1, (float) $a->fresh()->points, 0.001);
+        // xal yalnız qalib komandaya: a (6 güc) +5; lazy qalib komandadadır, amma min_power-dən az; b uduzan komandadır
+        $this->assertEqualsWithDelta($before[$a->id] + 5, (float) $a->fresh()->points, 0.001);
         $this->assertEqualsWithDelta($before[$b->id], (float) $b->fresh()->points, 0.001);
         $this->assertEqualsWithDelta($before[$lazy->id], (float) $lazy->fresh()->points, 0.001);
         $this->assertSame(1, DB::table('point_logs')->where(['user_id' => $a->id, 'source' => 'map'])->count());
