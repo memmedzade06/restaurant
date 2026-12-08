@@ -2,7 +2,10 @@
    50 Qəpik — Oyunlar (nərd, Çarx oyunu, oyunlar səhifəsi)
    ========================================================= */
 .game-card { display: block; height: 100%; background: #fff; border-radius: 22px; overflow: hidden; box-shadow: var(--shadow); color: var(--text); text-decoration: none; transition: transform .3s, box-shadow .3s; }
-.game-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-lg); color: var(--text); }
+/* Kart siçanın altından qaçmasın: qalxma kartın özünə yox, yerində duran sütuna bağlıdır.
+   Kart özü qalxanda siçan alt kənarda qalırdı — kart düşür, yenə qalxır, titrəyirdi */
+.row > div:hover > .game-card, .game-card:focus-visible { transform: translateY(-6px); box-shadow: var(--shadow-lg); color: var(--text); }
+.game-card:hover { color: var(--text); }
 .game-art { height: 190px; display: grid; place-items: center; position: relative; overflow: hidden; }
 /* Oyunlar səhifəsində Nərd kartı: oyundakı lövhənin kiçik surəti və fırlanan zərlər */
 .nard-art { background: radial-gradient(circle at 50% 40%, #4a1d18, #2b0f0d); }
@@ -735,9 +738,9 @@ a.user-points-link:hover { color: var(--wine); }
 
 /* Liderlər: bütün cədvəllər bir açılan blokda */
 .leaders-box > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 14px; padding: 16px 22px;
-    background: #fff; border-radius: 20px; box-shadow: var(--shadow); transition: box-shadow .2s, transform .2s; user-select: none; }
+    background: #fff; border-radius: 20px; box-shadow: var(--shadow); transition: box-shadow .2s; user-select: none; }
 .leaders-box > summary::-webkit-details-marker { display: none; }
-.leaders-box > summary:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+.leaders-box > summary:hover { box-shadow: var(--shadow-lg); }
 .leaders-box > summary:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
 .leaders-box-ico { flex: none; width: 44px; height: 44px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center;
     background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; font-size: 18px; }

@@ -164,7 +164,7 @@ img { max-width: 100%; }
     box-shadow: var(--shadow);
     transition: transform .3s, box-shadow .3s;
 }
-.feature:hover { transform: translateY(-6px); box-shadow: var(--shadow-lg); }
+.row > div:hover > .feature { transform: translateY(-6px); box-shadow: var(--shadow-lg); } /* sütuna bağlı — kənarda titrəməsin */
 .feature .ico {
     width: 58px; height: 58px; border-radius: 16px;
     display: grid; place-items: center; font-size: 24px;
@@ -197,7 +197,7 @@ img { max-width: 100%; }
     transition: transform .3s, box-shadow .3s;
     display: flex; flex-direction: column;
 }
-.dish-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-lg); }
+.row > div:hover > .dish-card { transform: translateY(-6px); box-shadow: var(--shadow-lg); } /* sütuna bağlı — kənarda titrəməsin */
 .dish-card .dish-img { aspect-ratio: 4 / 3; overflow: hidden; background: #f3e9dc; }
 .dish-card .dish-img img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
 .dish-card:hover .dish-img img { transform: scale(1.06); }
