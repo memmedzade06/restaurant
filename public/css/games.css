@@ -729,3 +729,37 @@ a.user-points-link:hover { color: var(--wine); }
 .sufre-game .st-note a { color: var(--wine); font-weight: 600; }
 .sf-art { background: #241009; }
 .sf-card-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* Canlı lent (Oyunlar səhifəsi): yuxarıda bir sətirlik lent və aşağıda siyahı */
+.live-ticker { display: flex; align-items: center; gap: 12px; max-width: 100%; margin: 0 auto 22px; padding: 9px 18px 9px 10px; width: fit-content;
+    border-radius: 999px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .18); color: #fff; text-decoration: none;
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); overflow: hidden; }
+.live-ticker:hover { color: #fff; background: rgba(255, 255, 255, .16); }
+.live-tag { display: inline-flex; align-items: center; gap: 7px; flex: none; padding: 4px 11px; border-radius: 999px; background: var(--wine);
+    font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; }
+.live-tag .online-dot { animation: live-pulse 1.6s ease-in-out infinite; }
+.live-ticker-text { min-width: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.live-ticker-text > span { display: block; overflow: hidden; text-overflow: ellipsis; }
+.live-ticker-text b { color: var(--primary); }
+.live-ticker-text small { color: rgba(255, 255, 255, .6); }
+.live-ticker-text.swap > span { animation: live-in .45s ease-out; }
+@keyframes live-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes live-pulse { 0%, 100% { box-shadow: 0 0 0 3px rgba(47, 179, 107, .25); } 50% { box-shadow: 0 0 0 6px rgba(47, 179, 107, 0); } }
+
+.live-feed { list-style: none; padding: 0; margin: 0; max-height: 420px; overflow-y: auto; }
+.live-feed li { display: flex; align-items: flex-start; gap: 12px; padding: 10px 4px; border-bottom: 1px solid #f3eadf; font-size: 14px; line-height: 1.4; }
+.live-feed li:last-child { border-bottom: 0; }
+.live-feed li b { color: var(--dark); }
+.live-feed li small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.live-feed .lf-ico { flex: none; width: 34px; height: 34px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center;
+    background: var(--cream); color: var(--wine); font-size: 14px; }
+.live-feed li.prize .lf-ico { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; }
+.live-feed li.fresh { animation: live-fresh 2.4s ease-out; }
+@keyframes live-fresh { 0% { background: rgba(233, 162, 59, .28); } 100% { background: transparent; } }
+@media (max-width: 575px) {
+    .live-ticker { width: 100%; padding-right: 12px; }
+    .live-ticker-text { font-size: 13.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .live-ticker-text.swap > span, .live-feed li.fresh, .live-tag .online-dot { animation: none; }
+}

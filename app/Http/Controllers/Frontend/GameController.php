@@ -35,6 +35,7 @@ class GameController extends Controller
             'pointsLeaders' => self::pointsLeaders(10),
             'onlineUsers' => User::online()->orderByDesc('last_seen_at')->limit(30)->get(['id', 'name', 'last_seen_at']),
             'onlineCount' => User::online()->count(),
+            'feed' => \App\Services\ActivityFeed::recent(),
         ]);
     }
 

@@ -35,7 +35,7 @@ class PresenceController extends Controller
         return response()->noContent();
     }
 
-    /** Oyunlar səhifəsindəki siyahının canlı yenilənməsi üçün */
+    /** Oyunlar səhifəsindəki "İndi saytda" siyahısının və canlı lentin yenilənməsi üçün */
     public function online(Request $request): JsonResponse
     {
         $users = User::online()->orderByDesc('last_seen_at')->limit(30)->get(['id', 'name']);
@@ -46,6 +46,7 @@ class PresenceController extends Controller
                 'name' => $u->short_name,
                 'me' => $request->user()?->id === $u->id,
             ]),
+            'feed' => \App\Services\ActivityFeed::recent(), // "Canlı lent": kim nə qazandı
         ]);
     }
 }

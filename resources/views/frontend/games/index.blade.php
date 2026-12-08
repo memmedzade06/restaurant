@@ -22,6 +22,11 @@
 
 <section class="section pt-4 games-scene">
     <div class="container">
+        {{-- Canlı lent: ən son hadisə bir sətirdə, bir neçə saniyədən bir növbəti göstərilir --}}
+        <a href="#canli-lent" class="live-ticker{{ empty($feed) ? ' d-none' : '' }}" id="live-ticker">
+            <span class="live-tag"><span class="online-dot"></span>Canlı</span>
+            <span class="live-ticker-text" id="live-ticker-text"></span>
+        </a>
         <div class="row g-4">
             {{-- Hədiyyə marketi ən əvvəldə, oyunlardan fərqli: tam enli üfüqi banner --}}
             <div class="col-12">
@@ -383,7 +388,17 @@
             @include('frontend.games._leaders', ['leaders' => $pointsLeaders, 'unit' => 'xal', 'initial' => 5, 'decimals' => true])
         </div>
 
-        <div class="side-card mt-4 mb-0" id="online-box" data-url="{{ route('games.online') }}">
+        <div class="row g-4 mt-0">
+        {{-- Canlı lent: kim hansı oyunda nə qazandı (son 7 gün); "İndi saytda" ilə birlikdə yenilənir --}}
+        <div class="col-lg-7">
+        <div class="side-card h-100 mb-0" id="canli-lent">
+            <h5 class="d-flex align-items-center"><i class="fa fa-bolt me-2 text-primary"></i>Canlı lent</h5>
+            <p class="text-muted mb-0{{ empty($feed) ? '' : ' d-none' }}" id="live-empty">Hələ ki sakitlikdir — ilk qalib sən ol!</p>
+            <ul class="live-feed" id="live-list"></ul>
+        </div>
+        </div>
+        <div class="col-lg-5">
+        <div class="side-card h-100 mb-0" id="online-box" data-url="{{ route('games.online') }}">
             <h5 class="d-flex align-items-center">
                 <span class="online-dot me-2"></span>İndi saytda
                 <span class="online-count ms-2" id="online-count">{{ $onlineCount }}</span>
@@ -398,6 +413,8 @@
                 @endif
             </ul>
         </div>
+        </div>
+        </div>
         @guest
             <p class="small text-muted mt-3 mb-0 text-center">Xallarınızın saxlanması üçün <a href="{{ route('register') }}">qeydiyyatdan keçin</a>.</p>
         @endguest
@@ -411,6 +428,96 @@
 <script src="{{ asset('js/games/sufre-card.js') }}?v=4"></script>
 @endif
 <script>
+    // Canlı lent: siyahı və yuxarıdakı bir sətirlik lent. Yeni məlumat "İndi saytda" ilə birlikdə gəlir (window.liveFeed.update)
+    (function () {
+        var list = document.getElementById('live-list');
+        var empty = document.getElementById('live-empty');
+        var ticker = document.getElementById('live-ticker');
+        var tickerText = document.getElementById('live-ticker-text');
+        var items = [];
+        var seen = null; // ilk göstərişdə heç nə "yeni" kimi parlamır
+        var tick = 0;
+
+        function ago(iso) {
+            var s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+            if (s < 60) return 'indicə';
+            if (s < 3600) return Math.floor(s / 60) + ' dəq əvvəl';
+            if (s < 86400) return Math.floor(s / 3600) + ' saat əvvəl';
+            var d = Math.floor(s / 86400);
+            return d === 1 ? 'dünən' : d + ' gün əvvəl';
+        }
+
+        function line(e, tag) {
+            var el = document.createElement(tag);
+            var b = document.createElement('b');
+            b.textContent = e.name;
+            el.appendChild(b);
+            el.appendChild(document.createTextNode(' ' + e.text));
+            return el;
+        }
+
+        function draw() {
+            list.innerHTML = '';
+            items.forEach(function (e) {
+                var li = document.createElement('li');
+                if (e.prize) li.className = 'prize';
+                if (seen && !seen[e.id]) li.className += ' fresh';
+                var ico = document.createElement('span');
+                ico.className = 'lf-ico';
+                var i = document.createElement('i');
+                i.className = e.icon;
+                ico.appendChild(i);
+                var body = line(e, 'div');
+                var time = document.createElement('small');
+                time.dataset.at = e.at;
+                time.textContent = ago(e.at);
+                body.appendChild(time);
+                li.appendChild(ico);
+                li.appendChild(body);
+                list.appendChild(li);
+            });
+            seen = {};
+            items.forEach(function (e) { seen[e.id] = true; });
+            empty.classList.toggle('d-none', items.length > 0);
+            ticker.classList.toggle('d-none', items.length === 0);
+            tick = 0;
+            showTicker();
+        }
+
+        function showTicker() {
+            if (!items.length) return;
+            var e = items[tick % Math.min(items.length, 5)]; // yuxarıda yalnız ən təzə 5 hadisə dövr edir
+            var span = line(e, 'span');
+            var time = document.createElement('small');
+            time.textContent = ' · ' + ago(e.at);
+            span.appendChild(time);
+            tickerText.innerHTML = '';
+            tickerText.appendChild(span);
+            tickerText.classList.remove('swap');
+            void tickerText.offsetWidth; // animasiyanı yenidən başlat
+            tickerText.classList.add('swap');
+        }
+
+        window.liveFeed = {
+            update: function (feed) {
+                var changed = feed.length !== items.length || feed.some(function (e, k) { return !items[k] || items[k].id !== e.id; });
+                items = feed;
+                if (changed) draw();
+            }
+        };
+        window.liveFeed.update(@json($feed));
+
+        setInterval(function () {
+            if (document.hidden || items.length < 2) return;
+            tick++;
+            showTicker();
+        }, 4500);
+        // "N dəq əvvəl" yazıları özü yenilənir
+        setInterval(function () {
+            list.querySelectorAll('small[data-at]').forEach(function (t) { t.textContent = ago(t.dataset.at); });
+        }, 30000);
+    })();
+
     // "İndi saytda" siyahısını səhifəni yeniləmədən hər 15 saniyədən bir yeniləyirik
     (function () {
         var box = document.getElementById('online-box');
@@ -419,6 +526,7 @@
         var empty = document.getElementById('online-empty');
 
         function render(data) {
+            if (data.feed && window.liveFeed) window.liveFeed.update(data.feed);
             count.textContent = data.count;
             empty.classList.toggle('d-none', data.users.length > 0);
             list.innerHTML = '';
