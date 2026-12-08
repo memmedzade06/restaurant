@@ -106,7 +106,7 @@ class PointsByUserTypeTest extends TestCase
         foreach ([User::TYPE_GUEST => true, User::TYPE_WAITER => false, User::TYPE_ADMIN => false] as $type => $earns) {
             $u = $this->user($type);
             Cache::flush();
-            $given = (float) $this->invokePrivate($controller, 'awardStage', $u, 3)[0]; // xal 3-cü mərhələdən
+            $given = (float) $this->invokePrivate($controller, 'awardStage', $u, 4)[0]; // xal 4-cü mərhələdən
 
             $earns ? $this->assertGreaterThan(0, $given, "{$type} xal almalıdır") : $this->assertSame(0.0, $given, "{$type} xal almamalıdır");
             $this->assertEqualsWithDelta($given, (float) $u->fresh()->points, 0.0001);

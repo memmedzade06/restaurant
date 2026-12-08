@@ -387,7 +387,7 @@ class QuizController extends Controller
     /** Xal verilən ilk mərhələ (config quiz.points_from_stage); ondan əvvəlkilər xalsızdır */
     public static function firstPaidStage(): int
     {
-        return max(1, (int) config('quiz.points_from_stage', 3));
+        return max(1, (int) config('quiz.points_from_stage', 4));
     }
 
     /**

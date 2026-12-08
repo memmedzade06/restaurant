@@ -18,8 +18,8 @@ return [
     // Xal points_from_stage-ci mərhələdən verilir (ondan əvvəlki mərhələlər xalsızdır).
     // Həmin və hər növbəti mərhələ stage_points xal verir (stage_points_step > 0 olsa, hər mərhələ o qədər çox):
     // bonus_from_stage-ci mərhələdən başlayaraq isə hər mərhələ bonus_stage_points xal verir (0 — bonus yoxdur).
-    // indi: 3-cü … 6-cı — 0,25, 7-ci və sonrakılar — 0,5 (gündəlik limitə qədər)
-    'points_from_stage' => (int) env('QUIZ_POINTS_FROM_STAGE', 3),
+    // indi: 1-ci … 3-cü — xalsız, 4-cü … 6-cı — 0,25, 7-ci və sonrakılar — 0,5 (gündəlik limitə qədər)
+    'points_from_stage' => (int) env('QUIZ_POINTS_FROM_STAGE', 4),
     'stage_points' => (float) env('QUIZ_STAGE_POINTS', 0.25),
     'stage_points_step' => (float) env('QUIZ_STAGE_POINTS_STEP', 0),
     'bonus_from_stage' => (int) env('QUIZ_BONUS_FROM_STAGE', 7),
