@@ -244,6 +244,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::put('/istifadeciler/{user}/xal', [\App\Http\Controllers\Admin\UserController::class, 'updatePoints'])->name('users.points');
     Route::put('/istifadeciler/{user}/ad-gunu', [\App\Http\Controllers\Admin\UserController::class, 'updateBirthday'])->name('users.birthday');
     Route::delete('/istifadeciler/{user}', [\App\Http\Controllers\Admin\UserController::class, 'destroy'])->name('users.destroy');
+    // Oyunlar səhifəsindəki xəbər lenti
+    Route::get('/xeberler', [\App\Http\Controllers\Admin\GameNewsController::class, 'index'])->name('news');
+    Route::post('/xeberler', [\App\Http\Controllers\Admin\GameNewsController::class, 'store'])->name('news.store');
+    Route::put('/xeberler/{news}', [\App\Http\Controllers\Admin\GameNewsController::class, 'update'])->name('news.update');
+    Route::delete('/xeberler/{news}', [\App\Http\Controllers\Admin\GameNewsController::class, 'destroy'])->name('news.destroy');
     Route::get('/instagram', [\App\Http\Controllers\Admin\InstagramFollowController::class, 'index'])->name('instagram');
     Route::post('/instagram/{follow}/tesdiq', [\App\Http\Controllers\Admin\InstagramFollowController::class, 'approve'])->name('instagram.approve');
     Route::post('/instagram/{follow}/redd', [\App\Http\Controllers\Admin\InstagramFollowController::class, 'reject'])->name('instagram.reject');

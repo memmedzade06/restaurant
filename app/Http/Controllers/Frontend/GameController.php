@@ -36,6 +36,7 @@ class GameController extends Controller
             'onlineUsers' => User::online()->orderByDesc('last_seen_at')->limit(30)->get(['id', 'name', 'last_seen_at']),
             'onlineCount' => User::online()->count(),
             'feed' => \App\Services\ActivityFeed::recent(),
+            'news' => \App\Models\GameNews::visible()->limit(10)->get(), // yuxarıdakı xəbər lenti
         ]);
     }
 

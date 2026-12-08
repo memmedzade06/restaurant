@@ -22,11 +22,24 @@
 
 <section class="section pt-4 games-scene">
     <div class="container">
-        {{-- Canlı lent: ən son hadisə bir sətirdə, bir neçə saniyədən bir növbəti göstərilir --}}
-        <a href="#canli-lent" class="live-ticker{{ empty($feed) ? ' d-none' : '' }}" id="live-ticker">
-            <span class="live-tag"><span class="online-dot"></span>Canlı</span>
-            <span class="live-ticker-text" id="live-ticker-text"></span>
-        </a>
+        {{-- Xəbər lenti: adminin xəbərləri (Admin → Xəbər lenti) və canlı hadisələr (kim nə qazandı, son 7 gün).
+             Sağdan sola fasiləsiz axır, üstünə gələndə dayanır; canlı hadisələr "İndi saytda" ilə birlikdə yenilənir --}}
+        <div class="news-strip{{ $news->isEmpty() && empty($feed) ? ' d-none' : '' }}" id="news-strip" role="region" aria-label="Xəbərlər">
+            <span class="news-strip-tag"><i class="fa fa-bullhorn"></i><span>Xəbərlər</span></span>
+            <div class="news-strip-track">
+                <div class="news-marquee" id="news-marquee">
+                    <div class="news-run">
+                        @foreach ($news as $n)
+                            @if ($n->link)
+                                <a href="{{ $n->link }}" class="news-item" data-news @if ($n->isExternal()) target="_blank" rel="noopener" @endif>{{ $n->text }} <i class="fa fa-arrow-right ms-1"></i></a>
+                            @else
+                                <span class="news-item" data-news>{{ $n->text }}</span>
+                            @endif
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+        </div>
         <div class="row g-4">
             {{-- Hədiyyə marketi ən əvvəldə, oyunlardan fərqli: tam enli üfüqi banner --}}
             <div class="col-12">
@@ -398,17 +411,7 @@
         </div>
         </details>
 
-        <div class="row g-4 mt-0">
-        {{-- Canlı lent: kim hansı oyunda nə qazandı (son 7 gün); "İndi saytda" ilə birlikdə yenilənir --}}
-        <div class="col-lg-7">
-        <div class="side-card h-100 mb-0" id="canli-lent">
-            <h5 class="d-flex align-items-center"><i class="fa fa-bolt me-2 text-primary"></i>Canlı lent</h5>
-            <p class="text-muted mb-0{{ empty($feed) ? '' : ' d-none' }}" id="live-empty">Hələ ki sakitlikdir — ilk qalib sən ol!</p>
-            <ul class="live-feed" id="live-list"></ul>
-        </div>
-        </div>
-        <div class="col-lg-5">
-        <div class="side-card h-100 mb-0" id="online-box" data-url="{{ route('games.online') }}">
+        <div class="side-card mb-0" id="online-box" data-url="{{ route('games.online') }}">
             <h5 class="d-flex align-items-center">
                 <span class="online-dot me-2"></span>İndi saytda
                 <span class="online-count ms-2" id="online-count">{{ $onlineCount }}</span>
@@ -423,8 +426,6 @@
                 @endif
             </ul>
         </div>
-        </div>
-        </div>
         @guest
             <p class="small text-muted mt-3 mb-0 text-center">Xallarınızın saxlanması üçün <a href="{{ route('register') }}">qeydiyyatdan keçin</a>.</p>
         @endguest
@@ -438,27 +439,17 @@
 <script src="{{ asset('js/games/sufre-card.js') }}?v=4"></script>
 @endif
 <script>
-    // Liderlər bağlı gəlir; ünvanda içindəki bölmənin linki varsa (#xal-liderleri) özü açılır
+    // Xəbər lenti: adminin xəbərləri + canlı hadisələr sağdan sola fasiləsiz axır. Sıra iki dəfə yan-yana qoyulur ki,
+    // dövr kəsilmədən təkrarlansın; sürət mətnin uzunluğundan asılı deyil (saniyədə ~70px).
+    // Yeni canlı hadisələr "İndi saytda" ilə gəlir (window.liveFeed.update) və dövr bitəndə lentə düşür — axın sıçramır.
     (function () {
-        var box = document.getElementById('liderler');
-        function openIfTarget() {
-            var id = location.hash.slice(1);
-            var el = id && document.getElementById(id);
-            if (el && box.contains(el)) { box.open = true; el.scrollIntoView(); }
-        }
-        openIfTarget();
-        window.addEventListener('hashchange', openIfTarget);
-    })();
-
-    // Canlı lent: siyahı və yuxarıdakı bir sətirlik lent. Yeni məlumat "İndi saytda" ilə birlikdə gəlir (window.liveFeed.update)
-    (function () {
-        var list = document.getElementById('live-list');
-        var empty = document.getElementById('live-empty');
-        var ticker = document.getElementById('live-ticker');
-        var tickerText = document.getElementById('live-ticker-text');
-        var items = [];
-        var seen = null; // ilk göstərişdə heç nə "yeni" kimi parlamır
-        var tick = 0;
+        var strip = document.getElementById('news-strip');
+        var marquee = document.getElementById('news-marquee');
+        var run = marquee.querySelector('.news-run');
+        var track = marquee.parentNode;
+        var newsNodes = Array.prototype.slice.call(run.children).map(function (n) { return n.cloneNode(true); });
+        var feed = [], pending = null;
+        var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
         function ago(iso) {
             var s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
@@ -469,75 +460,92 @@
             return d === 1 ? 'dünən' : d + ' gün əvvəl';
         }
 
-        function line(e, tag) {
-            var el = document.createElement(tag);
+        function liveItem(e) {
+            var el = document.createElement('span');
+            el.className = 'news-item live' + (e.prize ? ' prize' : '');
+            var i = document.createElement('i');
+            i.className = e.icon + ' me-2';
             var b = document.createElement('b');
             b.textContent = e.name;
+            var t = document.createElement('small');
+            t.textContent = ' · ' + ago(e.at);
+            el.appendChild(i);
             el.appendChild(b);
             el.appendChild(document.createTextNode(' ' + e.text));
+            el.appendChild(t);
             return el;
         }
 
-        function draw() {
-            list.innerHTML = '';
-            items.forEach(function (e) {
-                var li = document.createElement('li');
-                if (e.prize) li.className = 'prize';
-                if (seen && !seen[e.id]) li.className += ' fresh';
-                var ico = document.createElement('span');
-                ico.className = 'lf-ico';
-                var i = document.createElement('i');
-                i.className = e.icon;
-                ico.appendChild(i);
-                var body = line(e, 'div');
-                var time = document.createElement('small');
-                time.dataset.at = e.at;
-                time.textContent = ago(e.at);
-                body.appendChild(time);
-                li.appendChild(ico);
-                li.appendChild(body);
-                list.appendChild(li);
-            });
-            seen = {};
-            items.forEach(function (e) { seen[e.id] = true; });
-            empty.classList.toggle('d-none', items.length > 0);
-            ticker.classList.toggle('d-none', items.length === 0);
-            tick = 0;
-            showTicker();
+        function build() {
+            marquee.classList.remove('is-running');
+            marquee.querySelectorAll('.news-run.copy').forEach(function (c) { c.remove(); });
+            run.innerHTML = '';
+            newsNodes.forEach(function (n) { run.appendChild(n.cloneNode(true)); });
+            feed.forEach(function (e) { run.appendChild(liveItem(e)); });
+            var count = run.children.length;
+            strip.classList.toggle('d-none', count === 0);
+            if (!count) return;
+            // qısa mətn geniş ekranı doldurmursa, sıranı təkrarlayırıq ki, boşluq qalmasın
+            var items = Array.prototype.slice.call(run.children);
+            for (var g = 0; g < 20 && run.offsetWidth > 0 && run.offsetWidth < track.offsetWidth; g++) {
+                items.forEach(function (it) {
+                    var c = it.cloneNode(true);
+                    c.setAttribute('aria-hidden', 'true');
+                    c.tabIndex = -1;
+                    run.appendChild(c);
+                });
+            }
+            var copy = run.cloneNode(true);
+            copy.classList.add('copy');
+            copy.setAttribute('aria-hidden', 'true');
+            copy.querySelectorAll('a').forEach(function (a) { a.tabIndex = -1; });
+            marquee.appendChild(copy);
+            marquee.style.setProperty('--news-duration', Math.max(12, run.offsetWidth / 70) + 's');
+            void marquee.offsetWidth; // animasiya başdan
+            marquee.classList.add('is-running');
         }
 
-        function showTicker() {
-            if (!items.length) return;
-            var e = items[tick % Math.min(items.length, 5)]; // yuxarıda yalnız ən təzə 5 hadisə dövr edir
-            var span = line(e, 'span');
-            var time = document.createElement('small');
-            time.textContent = ' · ' + ago(e.at);
-            span.appendChild(time);
-            tickerText.innerHTML = '';
-            tickerText.appendChild(span);
-            tickerText.classList.remove('swap');
-            void tickerText.offsetWidth; // animasiyanı yenidən başlat
-            tickerText.classList.add('swap');
+        function same(a, b) {
+            return a.length === b.length && a.every(function (e, k) { return e.id === b[k].id; });
         }
 
         window.liveFeed = {
-            update: function (feed) {
-                var changed = feed.length !== items.length || feed.some(function (e, k) { return !items[k] || items[k].id !== e.id; });
-                items = feed;
-                if (changed) draw();
+            update: function (next) {
+                if (same(next, pending || feed)) return;
+                // lent boş idi və ya hərəkətsizdir (animasiyalar söndürülüb) — dərhal
+                if (!marquee.classList.contains('is-running') || reduceMotion.matches) { feed = next; pending = null; build(); return; }
+                pending = next; // axan lent dövr bitəndə yenilənir
             }
         };
-        window.liveFeed.update(@json($feed));
+        // hər dövrün sonunda: yeni hadisələr varsa əlavə olunur, "N dəq əvvəl" yazıları təzələnir
+        marquee.addEventListener('animationiteration', function () {
+            if (pending) { feed = pending; pending = null; }
+            build();
+        });
 
-        setInterval(function () {
-            if (document.hidden || items.length < 2) return;
-            tick++;
-            showTicker();
-        }, 4500);
-        // "N dəq əvvəl" yazıları özü yenilənir
-        setInterval(function () {
-            list.querySelectorAll('small[data-at]').forEach(function (t) { t.textContent = ago(t.dataset.at); });
-        }, 30000);
+        feed = @json($feed);
+        build();
+        var w = window.innerWidth;
+        window.addEventListener('resize', function () {
+            if (Math.abs(window.innerWidth - w) < 50) return;
+            w = window.innerWidth;
+            build();
+        });
+        // klaviatura ilə linkə gələndə axın dayanır
+        marquee.addEventListener('focusin', function () { marquee.classList.add('is-paused'); });
+        marquee.addEventListener('focusout', function () { marquee.classList.remove('is-paused'); });
+    })();
+
+    // Liderlər bağlı gəlir; ünvanda içindəki bölmənin linki varsa (#xal-liderleri) özü açılır
+    (function () {
+        var box = document.getElementById('liderler');
+        function openIfTarget() {
+            var id = location.hash.slice(1);
+            var el = id && document.getElementById(id);
+            if (el && box.contains(el)) { box.open = true; el.scrollIntoView(); }
+        }
+        openIfTarget();
+        window.addEventListener('hashchange', openIfTarget);
     })();
 
     // "İndi saytda" siyahısını səhifəni yeniləmədən hər 15 saniyədən bir yeniləyirik

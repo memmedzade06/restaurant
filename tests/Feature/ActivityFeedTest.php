@@ -116,7 +116,10 @@ class ActivityFeedTest extends TestCase
         $u = $this->user('Leyla Əliyeva');
         $this->prize($u, 'claw', 'Paxlava');
 
-        $this->get(route('games.index'))->assertOk()->assertSee('Canlı lent')->assertSee('id="live-ticker"', false);
+        $this->get(route('games.index'))->assertOk()->assertSee('id="news-strip"', false)
+            // canlı hadisələr xəbər lentinə JSON ilə gəlir
+            ->assertViewHas('feed', fn ($feed) => in_array('Hədiyyə Kranından «Paxlava» götürdü', array_column($feed, 'text'), true))
+            ->assertDontSee('Canlı lent');
 
         $feed = $this->getJson(route('games.online'))->assertOk()->json('feed');
         $this->assertContains('Hədiyyə Kranından «Paxlava» götürdü', collect($feed)->pluck('text'));
