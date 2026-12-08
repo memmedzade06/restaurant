@@ -40,7 +40,7 @@ class MapController extends Controller
                 'size' => MapWar::MAP_SIZE,
                 'seconds' => (int) MapWar::config('seconds', 5),
                 'perAttack' => (int) MapWar::config('questions_per_attack', 3),
-                'attacksPerDay' => (int) MapWar::config('attacks_per_day', 5),
+                'attacksPerDay' => (int) MapWar::config('attacks_per_day', 10),
                 'nameMin' => (int) MapWar::config('team_name_min', 3),
                 'nameMax' => (int) MapWar::config('team_name_max', 20),
                 'urls' => [
@@ -127,7 +127,7 @@ class MapController extends Controller
         $user = $request->user();
         $data = $request->validate(['region' => ['required', 'string', 'in:' . implode(',', array_keys(MapWar::REGIONS))]]);
         if (! MapWar::canPlay($user)) {
-            return response()->json(['message' => 'Xəritə savaşında yalnız təsdiqlənmiş qonaqlar oynaya bilər.'], 403);
+            return response()->json(['message' => 'Xəritə savaşında təsdiqlənmiş qonaqlar və adminlər oynaya bilər.'], 403);
         }
         if (! $user->map_team_id) {
             return response()->json(['message' => 'Əvvəlcə komanda yaradın və ya birinə qoşulun.'], 422);

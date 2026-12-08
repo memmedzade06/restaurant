@@ -191,8 +191,8 @@
 
     function attackBlocker() {
         if (me.guest) return 'Hücum etmək üçün daxil olun.';
-        if (!me.verified) return 'Hücum etmək üçün hesabınızı təsdiqləyin.';
-        if (!me.canPlay) return 'Ofisiant və adminlər oyuna baxa bilər, amma oynamır.';
+        if (!me.canPlay && !me.verified) return 'Hücum etmək üçün hesabınızı təsdiqləyin.';
+        if (!me.canPlay) return 'Ofisiantlar oyuna baxa bilər, amma oynamır.';
         if (!me.team) return 'Əvvəlcə komanda yaradın və ya dəvətlə birinə qoşulun.';
         if (me.attacksLeft <= 0) return 'Bu günün hücumları bitdi — sabah yenə gəlin!';
         return null;
@@ -214,15 +214,16 @@
             var b = el('a', 'btn btn-ghost-dark', 'Qeydiyyat'); b.href = cfg.urls.register; box.appendChild(b);
             return;
         }
-        if (!me.verified) {
+        if (!me.canPlay && !me.verified) {
             box.appendChild(el('p', 'text-muted', 'Oynamaq üçün hesabınızı təsdiqləyin.'));
             var v = el('a', 'btn btn-primary', 'Hesabı təsdiqlə'); v.href = cfg.urls.verify; box.appendChild(v);
             return;
         }
         if (!me.canPlay) {
-            box.appendChild(el('p', 'text-muted mb-0', 'Ofisiant və adminlər oyuna baxa bilər, amma komandaya qoşulmur.'));
+            box.appendChild(el('p', 'text-muted mb-0', 'Ofisiantlar oyuna baxa bilər, amma komandaya qoşulmur.'));
             return;
         }
+        if (me.noPoints) box.appendChild(el('p', 'mw-hint mb-2', 'Admin kimi oynayırsınız — qələbə xalı sizə yazılmır, komandanızın üzvlərinə yazılır.'));
 
         var team = me.team ? teamById(me.team) : null;
         if (!team) {

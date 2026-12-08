@@ -224,7 +224,7 @@ return [
     // Həftə bazar ertəsi 00:00-da (Bakı vaxtı) başlayır; bazar günü bitəndə ən çox bölgəsi olan komanda qalib gəlir.
     'map' => [
         'enabled' => (bool) env('MAP_ENABLED', true),
-        'attacks_per_day' => (int) env('MAP_ATTACKS_PER_DAY', 5),   // bir oyunçu gündə neçə hücum edə bilər
+        'attacks_per_day' => (int) env('MAP_ATTACKS_PER_DAY', 10),  // bir oyunçu gündə neçə hücum edə bilər
         'questions_per_attack' => 3,                                // hər hücumda neçə sual
         'seconds' => (int) env('MAP_SECONDS', 5),                   // hər suala cavab vaxtı
         'power_per_correct' => 1,                                   // hər düz cavab bölgəyə komandanın gücünə nə qədər əlavə edir

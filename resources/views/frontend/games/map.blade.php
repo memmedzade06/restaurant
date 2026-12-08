@@ -78,5 +78,5 @@
 @endsection
 
 @section('js')
-<script src="{{ asset('js/games/map.js') }}?v=4"></script>
+<script src="{{ asset('js/games/map.js') }}?v=5"></script>
 @endsection

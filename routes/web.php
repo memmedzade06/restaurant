@@ -231,7 +231,8 @@ Route::prefix('oyunlar/xerite-savasi')->name('games.map')->middleware('game.enab
     Route::get('/veziyyet', 'state')->middleware('throttle:poll')->name('.state');
     // üzvün şəxsi dəvət linki (imzalı — saxtalaşdırmaq olmur); komandaya yalnız belə linklə, dəvətçinin təsdiqi ilə qoşulmaq olar
     Route::get('/devet/{team}/{inviter}', 'invite')->middleware('signed')->whereNumber('inviter')->name('.invite');
-    Route::middleware(['auth', 'phone.verified'])->group(function () {
+    // təsdiq yoxlaması MapWar::canPlay-dədir (admin təsdiqsiz də oynaya bilər)
+    Route::middleware('auth')->group(function () {
         Route::post('/komanda', 'createTeam')->middleware('throttle:10,1')->name('.team.create');
         Route::post('/komanda/terk', 'leaveTeam')->middleware('throttle:10,1')->name('.team.leave');
         Route::post('/sorgu', 'requestJoin')->middleware('throttle:10,1')->name('.request');

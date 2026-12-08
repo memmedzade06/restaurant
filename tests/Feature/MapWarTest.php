@@ -85,11 +85,39 @@ class MapWarTest extends TestCase
         $this->assertSame(1, MapTeam::count());
     }
 
-    public function test_staff_and_unverified_cannot_play(): void
+    public function test_waiter_and_unverified_guest_cannot_play(): void
     {
         $this->actingAs($this->user(User::TYPE_WAITER))->postJson(route('games.map.team.create'), ['name' => 'Ofisiantlar'])->assertStatus(422);
-        $this->actingAs($this->user(User::TYPE_GUEST, false))->postJson(route('games.map.team.create'), ['name' => 'Təsdiqsizlər'])->assertStatus(403);
+        $this->actingAs($this->user(User::TYPE_GUEST, false))->postJson(route('games.map.team.create'), ['name' => 'Təsdiqsizlər'])->assertStatus(422);
+        $this->actingAs($this->user(User::TYPE_GUEST, false))->postJson(route('games.map.attack'), ['region' => 'aran'])->assertStatus(403);
         $this->assertSame(0, MapTeam::count());
+    }
+
+    public function test_admin_plays_but_gets_no_points(): void
+    {
+        $admin = $this->user(User::TYPE_ADMIN, false); // təsdiqsiz admin də oynaya bilir
+        $this->actingAs($admin)->postJson(route('games.map.team.create'), ['name' => 'Rəhbərlik'])->assertOk()
+            ->assertJsonPath('me.canPlay', true)->assertJsonPath('me.noPoints', true);
+        $admin = $admin->fresh();
+        $this->actingAs($admin)->postJson(route('games.map.attack'), ['region' => 'aran'])->assertOk();
+
+        // admin dəvət edir və təsdiqləyir; komanda qalib olur — xalı qonaq üzv alır, admin yox
+        $guest = $this->user();
+        $reqId = $this->requestVia($admin, $guest);
+        $this->actingAs($admin)->postJson(route('games.map.request.decide', $reqId), ['approve' => 1])->assertOk();
+
+        $this->travel(-7)->days();
+        $week = MapWar::week();
+        MapWar::addPower($admin, 'aran', 5);
+        MapWar::addPower($guest->fresh(), 'quba', 4);
+        $this->travelBack();
+
+        $adminBefore = (float) $admin->fresh()->points;
+        $guestBefore = (float) $guest->fresh()->points;
+        MapWar::finalizeWeek($week);
+        $this->assertSame('Rəhbərlik', DB::table('map_week_results')->where('week', $week)->value('winner_name'));
+        $this->assertEqualsWithDelta($adminBefore, (float) $admin->fresh()->points, 0.001);
+        $this->assertEqualsWithDelta($guestBefore + 5, (float) $guest->fresh()->points, 0.001);
     }
 
     public function test_join_needs_invite_link(): void

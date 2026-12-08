@@ -64,10 +64,17 @@ class MapWar
 
     /* ---------- Komandalar ---------- */
 
-    /** Oyunçu komandaya qoşula bilərmi: yalnız təsdiqlənmiş qonaqlar (ofisiant və admin baxa bilər, oynamır) */
+    /**
+     * Oyunçu oynaya bilərmi: təsdiqlənmiş qonaqlar və adminlər. Ofisiantlar yalnız baxır.
+     * Admin oynayır, amma xal almır (reward() yalnız qonaqlara yazır).
+     */
     public static function canPlay(?User $user): bool
     {
-        return $user && $user->isVerified() && $user->earnsGamePoints();
+        if (! $user) {
+            return false;
+        }
+
+        return $user->is_admin || ($user->isVerified() && $user->earnsGamePoints());
     }
 
     /** Komandanı dəyişmək nə vaxt mümkün olur; indi olarsa — null */
@@ -207,7 +214,7 @@ class MapWar
     private static function assertCanJoin(User $user): void
     {
         if (! self::canPlay($user)) {
-            throw ValidationException::withMessages(['team' => 'Xəritə savaşında yalnız təsdiqlənmiş qonaqlar oynaya bilər.']);
+            throw ValidationException::withMessages(['team' => 'Xəritə savaşında təsdiqlənmiş qonaqlar və adminlər oynaya bilər.']);
         }
         if ($user->map_team_id && ($until = self::switchLockedUntil($user))) {
             throw ValidationException::withMessages(['team' => 'Komandanı ' . $until->setTimezone(self::TZ)->format('d.m H:i') . '-dən sonra dəyişmək olar.']);
@@ -242,7 +249,7 @@ class MapWar
 
     public static function attacksLeft(User $user): int
     {
-        return max(0, (int) self::config('attacks_per_day', 5) - (int) Cache::get(self::attacksKey($user->id), 0));
+        return max(0, (int) self::config('attacks_per_day', 10) - (int) Cache::get(self::attacksKey($user->id), 0));
     }
 
     /** Bir hücum xərclənir (hücum başlayanda — sualları görüb yenidən başlamaq olmasın) */
@@ -361,6 +368,7 @@ class MapWar
         return [
             'guest' => false,
             'canPlay' => self::canPlay($user),
+            'noPoints' => self::canPlay($user) && ! $user->earnsGamePoints(), // admin oynayır, xal almır
             'verified' => $user->isVerified(),
             'team' => $user->map_team_id,
             'attacksLeft' => self::canPlay($user) ? self::attacksLeft($user) : 0,
