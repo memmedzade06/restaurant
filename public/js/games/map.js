@@ -254,7 +254,7 @@
         tn.appendChild(el('b', null, team.name));
         box.appendChild(tn);
         var stats = el('div', 'mw-stats');
-        [[team.regions, 'bölgə'], [team.members, 'üzv'], [me.power, 'mənim gücüm']].forEach(function (s) {
+        [[team.regions, 'bölgə'], [team.members + '/' + cfg.maxMembers, 'üzv'], [me.power, 'mənim gücüm']].forEach(function (s) {
             var d = el('div'); d.appendChild(el('b', null, s[0])); d.appendChild(el('span', null, s[1])); stats.appendChild(d);
         });
         box.appendChild(stats);
@@ -263,8 +263,12 @@
         for (var i = 0; i < cfg.attacksPerDay; i++) att.appendChild(el('i', 'mw-pip' + (i < me.attacksLeft ? ' on' : '')));
         box.appendChild(att);
 
-        // dəvət linki
+        // dəvət linki (komanda dolubsa — link əvəzinə xəbərdarlıq)
+        if (team.members >= cfg.maxMembers) {
+            box.appendChild(el('p', 'mw-hint', 'Komanda doludur (' + team.members + '/' + cfg.maxMembers + ' nəfər) — yeni üzv dəvət etmək olmur.'));
+        }
         var inv = el('div', 'mw-invite-link');
+        if (team.members >= cfg.maxMembers) inv.hidden = true;
         inv.appendChild(el('label', 'small text-muted', 'Dəvət linkiniz — linklə gələnləri yalnız siz təsdiqləyirsiniz'));
         var row = el('div', 'd-flex gap-2');
         var li = el('input', 'form-control form-control-sm'); li.readOnly = true; li.value = me.inviteUrl; li.setAttribute('aria-label', 'Dəvət linki');
@@ -309,7 +313,7 @@
             var li = el('li', me.team === t.id ? 'me' : '');
             var n = el('span', 'mw-tname'); n.appendChild(dot(t.color)); n.appendChild(el('span', null, t.name));
             li.appendChild(n);
-            li.appendChild(el('span', 'mw-tstat', t.regions + ' bölgə · ' + t.members + ' üzv'));
+            li.appendChild(el('span', 'mw-tstat', t.regions + ' bölgə · ' + t.members + '/' + cfg.maxMembers + ' üzv'));
             ol.appendChild(li);
         });
         $('mwTeamsEmpty').classList.toggle('d-none', board.teams.length > 0);

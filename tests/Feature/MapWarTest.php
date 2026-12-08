@@ -189,18 +189,40 @@ class MapWarTest extends TestCase
 
     public function test_team_cap_and_switch_lock(): void
     {
-        config(['games.map.team_max_members' => 1]);
+        // komandada ən çox 4 nəfər: yaradan + 3 dəvətli
+        $this->assertSame(4, \App\Services\MapWar::maxMembers());
         $captain = $this->captain();
-        $guest = $this->user();
-        $reqId = $this->requestVia($captain, $guest);
-        $this->actingAs($captain)->postJson(route('games.map.request.decide', $reqId), ['approve' => 1])->assertStatus(422);
-        $this->assertNull($guest->fresh()->map_team_id);
+        $this->actingAs($captain)->get(route('games.map'))->assertOk()->assertSee('ən çox <b>4 nəfər</b>', false);
+        $joined = [];
+        foreach ([1, 2] as $n) {
+            $m = $this->user();
+            $reqId = $this->requestVia($captain, $m);
+            $this->actingAs($captain)->postJson(route('games.map.request.decide', $reqId), ['approve' => 1])->assertOk();
+            $joined[] = $m;
+        }
+        // iki sorğu eyni vaxtda gözləyir, yer isə biridir: birincisi qəbul olunur, ikincisi — "doludur"
+        $third = $this->user();
+        $fourth = $this->user();
+        $req3 = $this->requestVia($captain, $third);
+        $req4 = $this->requestVia($captain, $fourth);
+        $this->actingAs($captain)->postJson(route('games.map.request.decide', $req3), ['approve' => 1])->assertOk();
+        $this->actingAs($captain)->postJson(route('games.map.request.decide', $req4), ['approve' => 1])->assertStatus(422)->assertJsonFragment(['Bu komanda doludur (ən çox 4 nəfər). Başqa komandaya qoşulun və ya öz komandanızı yaradın.']);
+        $this->assertSame(4, User::where('map_team_id', $captain->fresh()->map_team_id)->count());
+        $this->assertNull($fourth->fresh()->map_team_id);
+
+        // dolu komandaya yeni sorğu göndərmək də olmur
+        $late = $this->user();
+        $this->actingAs($late)->get(MapWar::inviteUrl($captain->fresh()))->assertRedirect(route('games.map'));
+        $this->actingAs($late)->postJson(route('games.map.request'))->assertStatus(422);
+        $this->assertSame(0, DB::table('map_join_requests')->where(['user_id' => $late->id, 'status' => 'pending'])->count());
 
         // yeni üzv 7 gün çıxa / komanda dəyişə bilməz
         $this->actingAs($captain)->postJson(route('games.map.team.leave'))->assertStatus(422);
         $this->travel(8)->days();
-        $this->actingAs($captain->fresh())->postJson(route('games.map.team.leave'))->assertOk();
-        $this->assertNull($captain->fresh()->map_team_id);
+        foreach ([$captain, ...$joined, $third] as $m) {
+            $this->actingAs($m->fresh())->postJson(route('games.map.team.leave'))->assertOk();
+            $this->assertNull($m->fresh()->map_team_id);
+        }
         $this->assertSame(0, MapTeam::count()); // üzvü qalmayan komanda silinir
     }
 
@@ -340,6 +362,7 @@ class MapWarTest extends TestCase
 
     public function test_winner_team_members_get_points_by_place(): void
     {
+        config(['games.map.team_max_members' => 10]); // yerləri yoxlamaq üçün böyük komanda
         $a = $this->captain('Qaliblər');
         $members = [];
         foreach ([1, 2, 3, 4] as $n) {

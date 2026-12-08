@@ -230,7 +230,7 @@ return [
         'power_per_correct' => 1,                                   // hər düz cavab bölgəyə komandanın gücünə nə qədər əlavə edir
         'team_name_min' => 3,
         'team_name_max' => 20,
-        'team_max_members' => (int) env('MAP_TEAM_MAX_MEMBERS', 30),
+        'team_max_members' => (int) env('MAP_TEAM_MAX_MEMBERS', 4),  // komandada ən çox neçə nəfər (yaradan da daxil)
         'switch_days' => 7,                                         // komandaya qoşulandan sonra bu qədər gün başqasına keçmək olmur
         // Həftənin mükafatları (xal, Hədiyyə marketində xərclənir; yalnız təsdiqlənmiş qonaqlara):
         // xal yalnız qalib komandaya, ən azı min_power güc qazanan üzvlərə, həftəlik gücə görə yerlə:

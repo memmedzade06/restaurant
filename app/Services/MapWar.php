@@ -135,6 +135,19 @@ class MapWar
         return User::whereKey($inviterId)->where('map_team_id', $teamId)->first();
     }
 
+    /** Komandada ən çox neçə nəfər ola bilər (yaradan da daxil) */
+    public static function maxMembers(): int
+    {
+        return max(1, (int) self::config('team_max_members', 4));
+    }
+
+    private static function assertNotFull(int $teamId): void
+    {
+        if (User::where('map_team_id', $teamId)->count() >= self::maxMembers()) {
+            throw ValidationException::withMessages(['team' => 'Bu komanda doludur (ən çox ' . self::maxMembers() . ' nəfər). Başqa komandaya qoşulun və ya öz komandanızı yaradın.']);
+        }
+    }
+
     /** Oyunçu dəvət linki ilə qoşulma sorğusu göndərir (əvvəlki gözləyən sorğusu ləğv olunur) */
     public static function requestJoin(User $user, int $teamId, int $inviterId): void
     {
@@ -145,6 +158,7 @@ class MapWar
         if (! self::validInviter($teamId, $inviterId)) {
             throw ValidationException::withMessages(['team' => 'Bu dəvət artıq etibarlı deyil — dəvətçi komandada deyil.']);
         }
+        self::assertNotFull($teamId);
         DB::transaction(function () use ($user, $teamId, $inviterId) {
             DB::table('map_join_requests')->where(['user_id' => $user->id, 'status' => 'pending'])->delete();
             DB::table('map_join_requests')->insert([
@@ -190,8 +204,8 @@ class MapWar
         self::assertCanJoin($user);
         DB::transaction(function () use ($user, $team) {
             $count = User::where('map_team_id', $team->id)->lockForUpdate()->count();
-            if ($count >= (int) self::config('team_max_members', 30)) {
-                throw ValidationException::withMessages(['team' => 'Bu komanda doludur. Başqa komandaya qoşulun və ya öz komandanızı yaradın.']);
+            if ($count >= self::maxMembers()) {
+                throw ValidationException::withMessages(['team' => 'Bu komanda doludur (ən çox ' . self::maxMembers() . ' nəfər). Başqa komandaya qoşulun və ya öz komandanızı yaradın.']);
             }
             self::moveTo($user, $team);
         });

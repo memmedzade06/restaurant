@@ -47,7 +47,7 @@
                     <div class="side-card mb-0">
                         <h5><i class="fa fa-info-circle me-2 text-primary"></i>Qaydalar</h5>
                         <ul class="rules">
-                            <li>Komanda yaradın və adını özünüz seçin. Komandaya <b>yalnız dəvətlə</b> qoşulmaq olar: dostunuza öz linkinizi göndərin, sorğusunu <b>siz</b> təsdiqləyin.</li>
+                            <li>Komanda yaradın və adını özünüz seçin. Komandaya <b>yalnız dəvətlə</b> qoşulmaq olar: dostunuza öz linkinizi göndərin, sorğusunu <b>siz</b> təsdiqləyin. Komandada ən çox <b>{{ $map['maxMembers'] }} nəfər</b> ola bilər.</li>
                             <li>Bölgəni seçib hücum edin: {{ $map['perAttack'] }} sual, hər birinə {{ $map['seconds'] }} saniyə. Hər düz cavab bölgəyə komandanıza +1 güc verir.</li>
                             <li>Bölgə ən çox gücü olan komandanındır. Gündə {{ $map['attacksPerDay'] }} hücum.</li>
                             <li>Həftə bazar günü bitir. Ən çox bölgəsi olan komanda qalib olur (bərabərlikdə — ümumi gücü çox olan). Xal <b>yalnız qalib komandaya</b> verilir — üzvlər həftədə qazandıqları gücə görə sıralanır:
@@ -85,5 +85,5 @@
 @endsection
 
 @section('js')
-<script src="{{ asset('js/games/map.js') }}?v=5"></script>
+<script src="{{ asset('js/games/map.js') }}?v=6"></script>
 @endsection

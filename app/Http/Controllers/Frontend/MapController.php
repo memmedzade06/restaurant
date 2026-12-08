@@ -41,6 +41,7 @@ class MapController extends Controller
                 'seconds' => (int) MapWar::config('seconds', 5),
                 'perAttack' => (int) MapWar::config('questions_per_attack', 3),
                 'attacksPerDay' => (int) MapWar::config('attacks_per_day', 10),
+                'maxMembers' => MapWar::maxMembers(),
                 'nameMin' => (int) MapWar::config('team_name_min', 3),
                 'nameMax' => (int) MapWar::config('team_name_max', 20),
                 'urls' => [
