@@ -370,17 +370,17 @@
             <div class="col-md-6 col-lg-4">
                 <a href="{{ route('games.map') }}" class="game-card">
                     <div class="game-art mw-art">
-                        {{-- altıbucaqlı xəritə: bölgələr komanda rənglərinə növbə ilə boyanır --}}
-                        <svg class="mw-art-svg" viewBox="0 0 260 170" aria-hidden="true">
-                            @foreach ([[0, 0], [1, 0], [2, 0], [4, 0], [0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [1, 2], [2, 2], [3, 2], [4, 2], [1, 3], [3, 3], [4, 3]] as $i => [$c, $r])
-                                @php($x = 42 + 34.6 * ($c + 0.5 * ($r % 2)))
-                                @php($y = 30 + 30 * $r)
-                                <polygon class="mw-art-hex mw-art-hex-{{ $i % 4 }}" style="animation-delay: {{ ($i * 0.37) % 3 }}s"
-                                    points="{{ collect(range(0, 5))->map(fn ($k) => round($x + 19 * cos(deg2rad(60 * $k - 30)), 1) . ',' . round($y + 19 * sin(deg2rad(60 * $k - 30)), 1))->join(' ') }}"/>
+                        {{-- oyunun öz xəritəsi: bəzi rayonlar növbə ilə komanda rənglərinə boyanır, Aranda bayraq --}}
+                        <svg class="mw-art-svg" viewBox="0 0 {{ implode(' ', \App\Services\MapWar::MAP_SIZE) }}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+                            <image href="{{ asset('images/games/az-map.webp') }}?v=3" x="0" y="0" width="{{ \App\Services\MapWar::MAP_SIZE[0] }}" height="{{ \App\Services\MapWar::MAP_SIZE[1] }}"/>
+                            @foreach (['gence', 'abseron', 'qarabag', 'lenkeran', 'seki'] as $i => $key)
+                                <polygon class="mw-art-zone mw-art-zone-{{ $i % 4 }}" style="animation-delay: {{ $i * 1.2 }}s" points="{{ \App\Services\MapShapes::SHAPES[$key] }}"/>
                             @endforeach
-                            <g class="mw-art-flag" transform="translate(148 40)">
-                                <rect x="0" y="0" width="3" height="34" rx="1.5" fill="#fff"/>
-                                <path d="M3 2 h22 l-6 7 l6 7 h-22z" fill="#E9A23B"/>
+                            <g transform="translate(745 420) scale(4)">
+                                <g class="mw-art-flag">
+                                    <rect x="0" y="0" width="3" height="34" rx="1.5" fill="#fff"/>
+                                    <path d="M3 2 h22 l-6 7 l6 7 h-22z" fill="#E9A23B"/>
+                                </g>
                             </g>
                         </svg>
                     </div>
