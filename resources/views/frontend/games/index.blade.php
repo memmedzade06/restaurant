@@ -355,7 +355,15 @@
             </div>
         </div>
 
-        <div class="row g-4 mt-1">
+        {{-- Liderlər: bütün liderlər cədvəlləri bir düymənin altında, bir kliklə açılır --}}
+        <details class="leaders-box my-4" id="liderler">
+            <summary>
+                <span class="leaders-box-ico"><i class="fa fa-trophy"></i></span>
+                <span class="leaders-box-title">Liderlər<small>Oyunların və xalların ən yaxşıları</small></span>
+                <i class="fa fa-chevron-down leaders-box-arrow"></i>
+            </summary>
+        <div class="leaders-box-body">
+        <div class="row g-4">
             @if (config('games.nard.enabled'))
             <div class="col-md-6">
                 <div class="side-card h-100">
@@ -387,6 +395,8 @@
             <p class="small text-muted mb-2">Oyunlarda və dostlarını dəvət edərək ən çox xal toplayanlar. Xalları <a href="{{ route('market') }}">Hədiyyə marketində</a> hədiyyəyə çevirmək olar.</p>
             @include('frontend.games._leaders', ['leaders' => $pointsLeaders, 'unit' => 'xal', 'initial' => 5, 'decimals' => true])
         </div>
+        </div>
+        </details>
 
         <div class="row g-4 mt-0">
         {{-- Canlı lent: kim hansı oyunda nə qazandı (son 7 gün); "İndi saytda" ilə birlikdə yenilənir --}}
@@ -428,6 +438,18 @@
 <script src="{{ asset('js/games/sufre-card.js') }}?v=4"></script>
 @endif
 <script>
+    // Liderlər bağlı gəlir; ünvanda içindəki bölmənin linki varsa (#xal-liderleri) özü açılır
+    (function () {
+        var box = document.getElementById('liderler');
+        function openIfTarget() {
+            var id = location.hash.slice(1);
+            var el = id && document.getElementById(id);
+            if (el && box.contains(el)) { box.open = true; el.scrollIntoView(); }
+        }
+        openIfTarget();
+        window.addEventListener('hashchange', openIfTarget);
+    })();
+
     // Canlı lent: siyahı və yuxarıdakı bir sətirlik lent. Yeni məlumat "İndi saytda" ilə birlikdə gəlir (window.liveFeed.update)
     (function () {
         var list = document.getElementById('live-list');

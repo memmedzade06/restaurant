@@ -763,3 +763,19 @@ a.user-points-link:hover { color: var(--wine); }
 @media (prefers-reduced-motion: reduce) {
     .live-ticker-text.swap > span, .live-feed li.fresh, .live-tag .online-dot { animation: none; }
 }
+
+/* Liderlər: bütün cədvəllər bir açılan blokda */
+.leaders-box > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 14px; padding: 16px 22px;
+    background: #fff; border-radius: 20px; box-shadow: var(--shadow); transition: box-shadow .2s, transform .2s; user-select: none; }
+.leaders-box > summary::-webkit-details-marker { display: none; }
+.leaders-box > summary:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+.leaders-box > summary:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+.leaders-box-ico { flex: none; width: 44px; height: 44px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; font-size: 18px; }
+.leaders-box-title { flex: 1; font-size: 19px; font-weight: 900; color: var(--dark); line-height: 1.2; }
+.leaders-box-title small { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-top: 2px; }
+.leaders-box-arrow { color: var(--wine); font-size: 16px; transition: transform .25s; }
+.leaders-box[open] > summary .leaders-box-arrow { transform: rotate(180deg); }
+.leaders-box-body { padding-top: 18px; }
+.leaders-box[open] .leaders-box-body { animation: live-in .3s ease-out; }
+.leaders-box-body .side-card:last-child { margin-bottom: 0; }
