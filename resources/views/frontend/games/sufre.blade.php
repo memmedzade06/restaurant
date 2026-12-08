@@ -116,6 +116,7 @@
                                     @foreach ($bonus['tiers'] as $t)
                                         <b>{{ $t['score'] }} xal — +{{ \App\Services\Referrals::format($t['points']) }} xal</b>@if (! $loop->last), @endif
                                     @endforeach
+                                    (hər mərhələyə görə xal <b>yalnız bir dəfə</b> verilir)
                                 </li>
                             @endif
                             @foreach ($prizes as $min => $p)

@@ -204,13 +204,13 @@ class SufreController extends Controller
         return array_map('floatval', $tiers);
     }
 
-    /** Bonusu son 48 saatda alınmış mərhələlər (xal tarixçəsindən) — onlara görə xal hələ verilmir */
+    /** Bonusu nə vaxtsa alınmış mərhələlər (xal tarixçəsindən) — hər mərhələyə görə xal bir dəfə verilir */
     private function bonusDone(int $userId): array
     {
-        return Points::recentStages($userId, 'sufre', 'tier');
+        return Points::rewardedStages($userId, 'sufre', 'tier');
     }
 
-    /** Səhifə üçün: mərhələlər və bu gün alınıb-alınmadığı ($userId null — xal almır, hamısı "alınıb" sayılır) */
+    /** Səhifə üçün: mərhələlər və artıq alınıb-alınmadığı ($userId null — xal almır, hamısı "alınıb" sayılır) */
     private function bonusInfo(?int $userId): array
     {
         $done = $userId ? $this->bonusDone($userId) : null;
@@ -221,7 +221,7 @@ class SufreController extends Controller
     }
 
     /**
-     * Bir oyunda çatılan və bu gün hələ alınmamış hər mərhələ üçün balansa xal yazır.
+     * Bir oyunda çatılan və hələ heç vaxt alınmamış hər mərhələ üçün balansa xal yazır.
      * Qaytarır: yazılan xalların cəmi. Ofisiant və admin oyundan xal qazanmır.
      */
     private function awardBonus(User $user, int $score): float

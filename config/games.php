@@ -13,9 +13,6 @@
 
 return [
 
-    // Mərhələyə görə xal (Bilik Yarışı, Stəkan qülləsi, Süfrəni doldur): eyni mərhələyə görə eyni adama xal
-    // yenidən yalnız bu qədər saat keçəndən sonra verilir. Oyunçuya göstərilmir.
-    'stage_points_cooldown_hours' => (int) env('STAGE_POINTS_COOLDOWN_HOURS', 48),
     // ofisiant müştərinin hədiyyə kuponunu təsdiqləyəndə (QR və ya "İstifadə olundu") balansına yazılan xal
     'waiter_redeem_points' => (float) env('WAITER_REDEEM_POINTS', 0.5),
     // ofisiantın balansı bu qədər xala çatanda restoran ona pul mükafatı verir: xallar balansdan
@@ -124,8 +121,8 @@ return [
         })(),
         'prizes_per_day' => (int) env('STACK_PRIZES_PER_DAY', 1), // istifadəçiyə gündə neçə hədiyyə
         // Bonus mərhələləri: [stəkan sayı => xal]. Təsdiqlənmiş qonaq bir oyunda mərhələyə çatanda balansına xal yazılır.
-        // Hər mərhələ gündə BİR dəfə: bu gün 30 stəkana görə alıbsa, həmin gün 30-a görə yox, yalnız yuxarı mərhələlərə görə alır.
-        // Bir oyunda bir neçə mərhələ keçilsə — hamısı (məs. 55 stəkan: 0,3 + 0,5). Gündə ən çox — cəmi (0,8).
+        // Hər mərhələyə görə xal oyunçuya BİR dəfə verilir: 30 stəkana görə alıbsa, bir daha 30-a görə yox, yalnız
+        // hələ almadığı mərhələlərə görə alır. Bir oyunda bir neçə mərhələ keçilsə — hamısı (məs. 55 stəkan: 0,3 + 0,5).
         // .env: STACK_BONUS_TIERS="30:0.3,50:0.5"
         'bonus' => [
             'tiers' => (function () {
@@ -160,7 +157,7 @@ return [
         // Müvəqqəti gizlətmək üçün .env-də SUFRE_ENABLED=false (kartı görünmür, ünvanları 404)
         'enabled' => (bool) env('SUFRE_ENABLED', true),
         // Bonus mərhələləri: [xal => balansa yazılan xal]. Təsdiqlənmiş qonaq bir oyunda mərhələyə çatanda verilir,
-        // hər mərhələ gündə BİR dəfə (Stəkan qülləsindəki kimi). .env: SUFRE_BONUS_TIERS="300:0.3,500:0.5"
+        // hər mərhələyə görə xal oyunçuya BİR dəfə verilir (Stəkan qülləsindəki kimi). .env: SUFRE_BONUS_TIERS="300:0.3,500:0.5"
         'bonus' => [
             'tiers' => (function () {
                 $tiers = [];

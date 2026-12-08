@@ -385,10 +385,13 @@ class SufreGameTest extends TestCase
         // eyni nəticəni ikinci dəfə göndərmək olmur (oyun sessiyadan götürülüb)
         $this->postJson('/oyunlar/sufreni-doldur/netice', ['basket' => $basket])->assertStatus(422);
 
-        // 48 saat keçməyib (ertəsi gün də): mərhələ bonusu yenidən verilmir
-        $items = $this->postJson('/oyunlar/sufreni-doldur/basla')->json('items');
-        session()->put('sufre.started', microtime(true) - 10000);
-        $this->postJson('/oyunlar/sufreni-doldur/netice', ['basket' => $this->playCentered($items)])->assertOk()->assertJson(['bonus' => 0]);
+        // eyni mərhələyə görə xal bir dəfə verilir — dərhal da, 3 gün və bir ay sonra da yenidən verilmir
+        foreach ([0, 3, 30] as $days) {
+            $this->travel($days)->days();
+            $items = $this->postJson('/oyunlar/sufreni-doldur/basla')->json('items');
+            session()->put('sufre.started', microtime(true) - 10000);
+            $this->postJson('/oyunlar/sufreni-doldur/netice', ['basket' => $this->playCentered($items)])->assertOk()->assertJson(['bonus' => 0]);
+        }
         $this->assertEqualsWithDelta(0.3, $u->fresh()->points, 0.0001);
     }
 

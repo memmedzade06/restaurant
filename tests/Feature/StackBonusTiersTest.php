@@ -41,7 +41,7 @@ class StackBonusTiersTest extends TestCase
         return (float) $m->invoke(app(GameController::class), $u->fresh(), $score);
     }
 
-    public function test_each_tier_once_per_48_hours_and_all_reached_tiers_in_one_game(): void
+    public function test_each_tier_pays_once_ever_and_all_reached_tiers_in_one_game(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-11-25 12:00', 'Asia/Baku'));
         $u = $this->user();
@@ -62,13 +62,13 @@ class StackBonusTiersTest extends TestCase
         $fresh = $this->user();
         $this->assertSame(0.8, $this->award($fresh, 70));
 
-        // ertəsi gün — hələ 48 saat keçməyib, eyni mərhələyə görə xal verilmir
-        Carbon::setTestNow(Carbon::parse('2026-11-26 09:00', 'Asia/Baku'));
-        $this->assertSame(0.0, $this->award($u, 31));
-        // 48 saatdan sonra — mərhələ yenidən açılır
-        Carbon::setTestNow(Carbon::parse('2026-11-27 12:01', 'Asia/Baku'));
-        $this->assertSame(0.3, $this->award($u, 31));
-        $this->assertEqualsWithDelta(1.1, $u->fresh()->points, 0.0001);
+        // ertəsi gün, 48 saatdan sonra, bir ay sonra — eyni mərhələlərə görə xal bir daha verilmir
+        foreach (['2026-11-26 09:00', '2026-11-27 12:01', '2026-12-30 12:00'] as $at) {
+            Carbon::setTestNow(Carbon::parse($at, 'Asia/Baku'));
+            $this->assertSame(0.0, $this->award($u, 31));
+            $this->assertSame(0.0, $this->award($u, 60));
+        }
+        $this->assertEqualsWithDelta(0.8, $u->fresh()->points, 0.0001);
     }
 
     public function test_game_page_shows_tiers_and_what_is_done_today(): void

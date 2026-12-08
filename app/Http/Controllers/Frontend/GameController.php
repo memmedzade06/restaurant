@@ -249,10 +249,10 @@ class GameController extends Controller
         return array_map('floatval', $tiers);
     }
 
-    /** Bonusu son 48 saatda alınmış mərhələlər (xal tarixçəsindən) — onlara görə xal hələ verilmir */
+    /** Bonusu nə vaxtsa alınmış mərhələlər (xal tarixçəsindən) — hər mərhələyə görə xal bir dəfə verilir */
     private function stackBonusDone(int $userId): array
     {
-        return \App\Services\Points::recentStages($userId, 'stack', 'tier');
+        return \App\Services\Points::rewardedStages($userId, 'stack', 'tier');
     }
 
     /** Səhifə üçün: mərhələlər və bu gün alınıb-alınmadığı ($userId null — xal almır, hamısı "alınıb" sayılır) */
@@ -266,8 +266,8 @@ class GameController extends Controller
     }
 
     /**
-     * Bonus: oyunçu bir oyunda mərhələyə (30, 40, 60 stəkan...) çatıbsa və həmin mərhələnin bonusunu bu gün almayıbsa —
-     * balansına xal yazılır. Bir oyunda keçilən bütün mərhələlər üçün (hər biri gündə bir dəfə).
+     * Bonus: oyunçu bir oyunda mərhələyə (30, 50 stəkan...) çatıbsa və həmin mərhələnin bonusunu heç almayıbsa —
+     * balansına xal yazılır. Bir oyunda keçilən bütün mərhələlər üçün (hər mərhələ oyunçuya bir dəfə).
      * Çağıran tərəf oyunun gedişatını artıq yoxlayıb. Qaytarır: yazılan xalların cəmi (0 — bonus yoxdur).
      * Xal yalnız qonaqlara yazılır — ofisiant və admin oyundan xal qazanmır.
      */
