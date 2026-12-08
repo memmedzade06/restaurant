@@ -75,6 +75,8 @@ class UserController extends Controller
             'tree' => \App\Services\Referrals::tree($user, 500, true),
             // xal tarixçəsi: balans necə yığılıb (dəvət, oyunlar, market, admin)
             'history' => \App\Services\Points::history($user, 200),
+            // fəaliyyət lenti: girişlər, səhifələr, oyunlar, market, kuponlar, mesajlar (son 300 qeyd)
+            'activities' => \App\Models\UserActivity::where('user_id', $user->id)->latest('created_at')->latest('id')->limit(300)->get(),
         ]);
     }
 

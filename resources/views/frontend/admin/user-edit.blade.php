@@ -132,6 +132,55 @@
             @include('frontend.account._points_history', ['history' => $history, 'admin' => true])
         </div>
 
+        {{-- fəaliyyət lenti: nə vaxt daxil olub, hansı səhifələrə baxıb, nə oynayıb, nə alıb --}}
+        <div class="side-card mt-4" id="fealiyyet">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <h5 class="mb-0"><i class="fa fa-stream me-2 text-primary"></i>Fəaliyyət</h5>
+                @if ($activities->contains('kind', 'page'))
+                    <label class="act-toggle"><input type="checkbox" id="actPages" checked> Baxılan səhifələri göstər</label>
+                @endif
+            </div>
+            @if ($user->last_seen_at)
+                <p class="small text-muted mb-3">Son aktivlik: <b>{{ $user->last_seen_at->timezone('Asia/Baku')->format('d.m.Y H:i') }}</b>
+                    @if ($user->last_seen_at->gt(now()->subSeconds(\App\Models\User::ONLINE_SECONDS)))
+                        <span class="online-dot ms-2"></span> indi saytda
+                    @endif
+                </p>
+            @endif
+            @forelse ($activities->groupBy(fn ($a) => $a->created_at->timezone('Asia/Baku')->toDateString()) as $day => $items)
+                <div class="act-day">
+                    <div class="act-date">{{ \Illuminate\Support\Carbon::parse($day)->format('d.m.Y') }}</div>
+                    <ul class="act-list">
+                        @foreach ($items as $a)
+                            <li class="act-item act-{{ $a->kind }}">
+                                <span class="act-time">{{ $a->created_at->timezone('Asia/Baku')->format('H:i') }}</span>
+                                <span class="act-ico"><i class="fa {{ $a->icon() }}"></i></span>
+                                <span class="act-text">{{ $a->label }}
+                                    @if ($a->kind === 'auth' && ($a->device || $a->ip))
+                                        <small class="text-muted">· {{ $a->device }} {{ $a->ip }}</small>
+                                    @endif
+                                </span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @empty
+                <p class="text-muted mb-0">Hələ fəaliyyət yoxdur. Lent bu funksiya əlavə olunandan sonra yazılır.</p>
+            @endforelse
+            @if ($activities->count() >= 300)
+                <p class="small text-muted mt-2 mb-0">Son 300 qeyd göstərilir. Qeydlər {{ \App\Services\Activity::KEEP_DAYS }} gün saxlanılır.</p>
+            @endif
+        </div>
+        <script>
+            (function () {
+                var box = document.getElementById('actPages');
+                if (!box) return;
+                box.addEventListener('change', function () {
+                    document.getElementById('fealiyyet').classList.toggle('act-hide-pages', !box.checked);
+                });
+            })();
+        </script>
+
         {{-- dəvət piramidası: bu istifadəçinin link/QR ilə gətirdiyi təsdiqlənmiş profillər --}}
         <div class="side-card mt-4" id="piramida">
             <h5 class="mb-1"><i class="fa fa-sitemap me-2 text-primary"></i>Dəvət piramidası</h5>

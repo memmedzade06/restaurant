@@ -1188,3 +1188,19 @@ body.has-chat-fab.has-verify-bar .back-to-top { bottom: 218px; }
 .points-decay-left { margin-top: 4px; font-weight: 700; color: #b3261e; }
 .points-decay-left b { display: inline; font-variant-numeric: tabular-nums; }
 .points-balance .points-num .live-points { font-size: .78em; }
+
+/* Admin: istifadəçinin fəaliyyət lenti */
+.act-toggle { font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.act-day + .act-day { margin-top: 14px; }
+.act-date { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin-bottom: 6px; }
+.act-list { list-style: none; margin: 0; padding: 0; border-left: 2px solid #f0e3cf; }
+.act-item { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0 6px 12px; font-size: 14px; line-height: 1.4; }
+.act-time { flex: none; width: 42px; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 700; }
+.act-ico { flex: none; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; background: #f6efe4; color: #7a1420; }
+.act-text { min-width: 0; overflow-wrap: anywhere; }
+.act-auth .act-ico { background: #e7f6ee; color: #1e7b4f; }
+.act-game .act-ico { background: #fff3d6; color: #b7790f; }
+.act-market .act-ico, .act-prize .act-ico { background: #fdecea; color: #b3261e; }
+.act-message .act-ico { background: #e8f0fe; color: #1a56c4; }
+.act-page { opacity: .75; }
+.act-hide-pages .act-page { display: none; }
