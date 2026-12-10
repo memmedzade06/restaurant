@@ -142,7 +142,7 @@ class MapController extends Controller
             }
             $attack = [
                 'region' => $data['region'],
-                'items' => $this->pickQuestions($user->id, (int) MapWar::config('questions_per_attack', 3)),
+                'items' => $this->pickQuestions($user->id, (int) MapWar::config('questions_per_attack', 3), $data['region']),
                 'index' => 0, 'correct' => 0, 'askedAt' => microtime(true),
             ];
             Cache::put($this->key($user->id), $attack, now()->addMinutes(30));
@@ -201,19 +201,22 @@ class MapController extends Controller
     }
 
     /**
-     * Bilik Yarışının sual bazasından asan və orta suallar; variantlar qarışdırılır.
-     * Təkrar yoxdur: oyunçuya əvvəl görmədiyi suallar verilir. Baza bitəndə dövr yenidən başlayır
-     * (gördükləri siyahısı sıfırlanır, amma bu hücumun sualları yeni dövrün ilk sualları sayılır).
+     * Hücum olunan regionun sual bazasından (config/map_questions.php) suallar; variantlar qarışdırılır.
+     * Region sualı azdırsa, ümumi Bilik Yarışı bazasından (asan+orta) doldurulur.
+     * Təkrar yoxdur: oyunçuya həmin region üzrə əvvəl görmədiyi suallar verilir. Baza bitəndə dövr
+     * yenidən başlayır (gördükləri siyahısı sıfırlanır, amma bu hücumun sualları yeni dövrün ilk sualları sayılır).
      */
-    private function pickQuestions(int $userId, int $n): array
+    private function pickQuestions(int $userId, int $n, string $region): array
     {
-        $all = collect(config('quiz.questions', []))->filter(fn ($q) => ($q['l'] ?? 1) <= 2);
+        $all = collect(config("map_questions.{$region}", []))->values();
         if ($all->count() < $n) {
-            $all = collect(config('quiz.questions', []));
+            // region sualı çatmır: ümumi Azərbaycan bazasından (asan+orta) doldur
+            $general = collect(config('quiz.questions', []))->filter(fn ($q) => ($q['l'] ?? 1) <= 2)->values();
+            $all = $all->concat($general)->values();
         }
 
         // sualın id-si — bazadakı sırası (shuffle() açarları sıfırladığı üçün id-lərlə işləyirik)
-        $key = 'map:seen:' . $userId;
+        $key = 'map:seen:' . $userId . ':' . $region;
         $seen = array_flip(Cache::get($key, []));
         $ids = $all->keys()->reject(fn ($id) => isset($seen[$id]))->shuffle()->take($n)->all();
         if (count($ids) < $n) {
