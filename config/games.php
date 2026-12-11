@@ -223,7 +223,7 @@ return [
     'domino' => [
         'enabled' => (bool) env('DOMINO_ENABLED', true),
         'points_win' => 1,            // dostla oyunda adi qələbə
-        'bot_win_points' => 0.5,      // bota qalib gələndə (101) balansa yazılan xal
+        'bot_win_points' => 0.2,      // bota qalib gələndə (101) balansa yazılan xal
         'bot_win_daily_limit' => 5,   // bota qalibiyyətdən gündə neçə dəfə xal verilir (fərma qarşısı)
         'daily_record_cap' => 40,     // liderlər üçün gündə ən çox bu qədər nəticə (ud/uduz) yazılır
         'pair_daily_limit' => 3,  // eyni iki oyunçu arasında gündə neçə oyun xal verir
