@@ -30,7 +30,7 @@ return [
         'code_valid_minutes' => 10,
         // Hər istifadəçiyə gündə neçə fırlatma cəhdi verilir. Hər fırlatmadan sonra oyunçu
         // ya "Hədiyyəni götür" basır (kod yaranır, raund bitir), ya da yenidən fırladır.
-        'attempts_per_day' => (int) env('WHEEL_ATTEMPTS_PER_DAY', 3),
+        'attempts_per_day' => (int) env('WHEEL_ATTEMPTS_PER_DAY', 2),
         'segments' => [
             // Böyük hədiyyə — dar sektor. İki "Çaynik çay" sektoru düz üzbəüzdür (mərkəzləri 42.5° və 222.5°):
             // ölçüləri dəyişəndə iki çaynik arasındakı sektorların cəmi hər tərəfdə 145° qalmalıdır.
@@ -218,6 +218,23 @@ return [
         'prize_valid_days' => 1,  // qalib kodu neçə gün etibarlıdır — verildikdən 24 saat sonra avtomatik qüvvədən düşür
     ],
 
+    // Domino: çək domino (double-six, 28 daş). Kompüterə qarşı rejim məşqdir (xalsız).
+    // Xal yalnız dostla (onlayn) oyunda veriləcək — nərddəki kimi. .env: DOMINO_ENABLED
+    'domino' => [
+        'enabled' => (bool) env('DOMINO_ENABLED', true),
+        'points_win' => 1,            // dostla oyunda adi qələbə
+        'bot_win_points' => 0.5,      // bota qalib gələndə (101) balansa yazılan xal
+        'bot_win_daily_limit' => 5,   // bota qalibiyyətdən gündə neçə dəfə xal verilir (fərma qarşısı)
+        'daily_record_cap' => 40,     // liderlər üçün gündə ən çox bu qədər nəticə (ud/uduz) yazılır
+        'pair_daily_limit' => 3,  // eyni iki oyunçu arasında gündə neçə oyun xal verir
+        'daily_prizes' => [
+            1 => ['key' => 'domino_day_discount_20', 'label' => '20% endirim kuponu hədiyyə'],
+            2 => ['key' => 'domino_day_hookah', 'label' => 'Qəlyan hədiyyə'],
+            3 => ['key' => 'domino_day_tea', 'label' => 'Çaynik çay hədiyyə'],
+        ],
+        'prize_valid_days' => 1,
+    ],
+
     // Hədiyyədən istifadə üçün minimal masa hesabı (AZN) — oyunun qaydalarında və hədiyyə barədə chat mesajında
     // (Hədiyyə marketi üçün — config/market.php: min_bill; ad günü kuponu üçün yoxdur)
     // Xəritə savaşı: oyunçular komanda yaradır (adını özləri yazır), suallara cavab verib xəritədə bölgə tutur.
@@ -246,6 +263,7 @@ return [
         'nard' => (int) env('MIN_BILL_NARD', 20),
         'stack' => (int) env('MIN_BILL_STACK', 20),
         'sufre' => (int) env('MIN_BILL_SUFRE', 20),
+        'domino' => (int) env('MIN_BILL_DOMINO', 20),
     ],
 
 ];

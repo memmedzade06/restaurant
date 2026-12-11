@@ -172,6 +172,9 @@ Route::prefix('oyunlar/nerd')->name('games.nard.')->middleware(['game.enabled:na
 */
 Route::prefix('oyunlar')->name('games.')->controller(\App\Http\Controllers\Frontend\GameController::class)->group(function () {
     Route::get('/', 'index')->name('index');
+    // Domino — kompüterə qarşı çək domino; bota qalib gələndə balansa xal (təsdiqlənmiş istifadəçi)
+    Route::get('/domino', 'domino')->name('domino');
+    Route::post('/domino/netice', 'dominoResult')->middleware(['auth', 'phone.verified', 'throttle:20,1'])->name('domino.result');
     // Nərd müvəqqəti gizlədilə bilər (.env: NARD_ENABLED)
     Route::get('/nerd', 'nard')->middleware('game.enabled:nard')->name('nard');
     Route::post('/nerd/netice', 'nardResult')->middleware(['game.enabled:nard', 'auth', 'phone.verified', 'throttle:20,1'])->name('nard.result');

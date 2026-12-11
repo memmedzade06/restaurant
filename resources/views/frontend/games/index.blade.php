@@ -101,6 +101,70 @@
                 </a>
             </div>
             @endif
+            {{-- Domino --}}
+            @if (config('games.domino.enabled', true))
+            <div class="col-md-6 col-lg-4">
+                <a href="{{ route('games.domino') }}" class="game-card">
+                    <div class="game-art" style="background:linear-gradient(160deg,#0f3d2e,#0a2e22)">
+                        {{-- Tək sıra domino: daşlar bir-bir qoyulur (təkrarlanan animasiya) --}}
+                        <svg viewBox="0 0 196 70" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="width:95%;overflow:visible">
+                            <style>
+                                @keyframes domLay{0%{opacity:0;transform:translateY(-7px)}7%{opacity:1;transform:translateY(0)}86%{opacity:1;transform:translateY(0)}95%{opacity:0}100%{opacity:0}}
+                                .dtile{animation:domLay 4.5s ease-in-out infinite}
+                                .dtile.d2{animation-delay:.28s}.dtile.d3{animation-delay:.56s}.dtile.d4{animation-delay:.84s}.dtile.d5{animation-delay:1.12s}
+                                @media (prefers-reduced-motion:reduce){.dtile{animation:none;opacity:1}}
+                            </style>
+                            <g fill="#1f1f1f">
+                                {{-- T1 [3|2] --}}
+                                <g class="dtile d1">
+                                    <rect x="8" y="25" width="40" height="20" rx="4" fill="#fbf6ec" stroke="#d8cdb4" stroke-width="1.5"/>
+                                    <line x1="27" y1="27" x2="27" y2="43" stroke="#c9bfa8" stroke-width="1.5"/>
+                                    <circle cx="13" cy="30" r="2.2"/><circle cx="17.5" cy="35" r="2.2"/><circle cx="22" cy="40" r="2.2"/>
+                                    <circle cx="34" cy="30" r="2.2"/><circle cx="43" cy="40" r="2.2"/>
+                                </g>
+                                {{-- T2 [2|6] --}}
+                                <g class="dtile d2">
+                                    <rect x="48" y="25" width="40" height="20" rx="4" fill="#fbf6ec" stroke="#d8cdb4" stroke-width="1.5"/>
+                                    <line x1="67" y1="27" x2="67" y2="43" stroke="#c9bfa8" stroke-width="1.5"/>
+                                    <circle cx="53" cy="30" r="2.2"/><circle cx="62" cy="40" r="2.2"/>
+                                    <circle cx="74" cy="30" r="2.2"/><circle cx="74" cy="35" r="2.2"/><circle cx="74" cy="40" r="2.2"/>
+                                    <circle cx="83" cy="30" r="2.2"/><circle cx="83" cy="35" r="2.2"/><circle cx="83" cy="40" r="2.2"/>
+                                </g>
+                                {{-- Şaquli qoşa [6|6] --}}
+                                <g class="dtile d3">
+                                    <rect x="88" y="15" width="20" height="40" rx="4" fill="#fbf6ec" stroke="#d8cdb4" stroke-width="1.5"/>
+                                    <line x1="90" y1="35" x2="106" y2="35" stroke="#c33" stroke-width="1.5"/>
+                                    <circle cx="93" cy="19" r="2.2"/><circle cx="93" cy="25" r="2.2"/><circle cx="93" cy="31" r="2.2"/>
+                                    <circle cx="103" cy="19" r="2.2"/><circle cx="103" cy="25" r="2.2"/><circle cx="103" cy="31" r="2.2"/>
+                                    <circle cx="93" cy="39" r="2.2"/><circle cx="93" cy="45" r="2.2"/><circle cx="93" cy="51" r="2.2"/>
+                                    <circle cx="103" cy="39" r="2.2"/><circle cx="103" cy="45" r="2.2"/><circle cx="103" cy="51" r="2.2"/>
+                                </g>
+                                {{-- T4 [6|1] --}}
+                                <g class="dtile d4">
+                                    <rect x="108" y="25" width="40" height="20" rx="4" fill="#fbf6ec" stroke="#d8cdb4" stroke-width="1.5"/>
+                                    <line x1="127" y1="27" x2="127" y2="43" stroke="#c9bfa8" stroke-width="1.5"/>
+                                    <circle cx="113" cy="30" r="2.2"/><circle cx="113" cy="35" r="2.2"/><circle cx="113" cy="40" r="2.2"/>
+                                    <circle cx="122" cy="30" r="2.2"/><circle cx="122" cy="35" r="2.2"/><circle cx="122" cy="40" r="2.2"/>
+                                    <circle cx="138.5" cy="35" r="2.2"/>
+                                </g>
+                                {{-- T5 [1|4] --}}
+                                <g class="dtile d5">
+                                    <rect x="148" y="25" width="40" height="20" rx="4" fill="#fbf6ec" stroke="#d8cdb4" stroke-width="1.5"/>
+                                    <line x1="167" y1="27" x2="167" y2="43" stroke="#c9bfa8" stroke-width="1.5"/>
+                                    <circle cx="157.5" cy="35" r="2.2"/>
+                                    <circle cx="174" cy="30" r="2.2"/><circle cx="183" cy="30" r="2.2"/><circle cx="174" cy="40" r="2.2"/><circle cx="183" cy="40" r="2.2"/>
+                                </g>
+                            </g>
+                        </svg>
+                    </div>
+                    <div class="game-body">
+                        <h4>Domino 101</h4>
+                        <p>Kompüterə qarşı 101-ə qədər oyna, udub balansa xal qazan!</p>
+                        <span class="game-go">Oyna <i class="fa fa-arrow-right ms-1"></i></span>
+                    </div>
+                </a>
+            </div>
+            @endif
             <div class="col-md-6 col-lg-4">
                 <a href="{{ route('games.stack') }}" class="game-card">
                     <div class="game-art stack-art">
@@ -427,6 +491,26 @@
                 <div class="side-card h-100">
                     <h5><i class="fa fa-trophy me-2 text-primary"></i>Süfrəni doldur liderləri</h5>
                     @include('frontend.games._leaders', ['leaders' => $sufreLeaders, 'unit' => 'xal', 'initial' => 5])
+                </div>
+            </div>
+            @endif
+            @if (config('games.domino.enabled', true))
+            <div class="col-md-6">
+                <div class="side-card h-100">
+                    <h5><i class="fa fa-trophy me-2 text-primary"></i>Domino liderləri</h5>
+                    @if ($dominoLeaders->isEmpty())
+                        <p class="text-muted mb-0">Hələ heç kim oynamayıb. İlk olun!</p>
+                    @else
+                        <ol class="leaders">
+                            @foreach ($dominoLeaders as $i => $row)
+                                <li class="{{ auth()->id() === $row->user_id ? 'me' : '' }}">
+                                    <span class="pos">{{ $i + 1 }}</span>
+                                    <span class="who">{{ $row->user?->short_name ?? 'Oyunçu' }}</span>
+                                    <span class="pts" style="white-space:nowrap"><b class="text-success">{{ $row->wins }}</b> ud · <b class="text-danger">{{ $row->losses }}</b> uduz</span>
+                                </li>
+                            @endforeach
+                        </ol>
+                    @endif
                 </div>
             </div>
             @endif

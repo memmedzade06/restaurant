@@ -31,6 +31,7 @@ class GameController extends Controller
             'leaders' => NardLeaderboard::today(),
             'lastWinners' => NardLeaderboard::yesterdayWinners(),
             'stackLeaders' => $this->stackLeaders(10),
+            'dominoLeaders' => config('games.domino.enabled', true) ? $this->dominoLeaders(10) : collect(),
             'sufreLeaders' => config('games.sufre.enabled') ? SufreController::leaders(10) : collect(),
             'pointsLeaders' => self::pointsLeaders(10),
             'onlineUsers' => User::online()->orderByDesc('last_seen_at')->limit(30)->get(['id', 'name', 'last_seen_at']),
@@ -38,6 +39,73 @@ class GameController extends Controller
             'feed' => \App\Services\ActivityFeed::recent(),
             'news' => \App\Models\GameNews::visible()->limit(10)->get(), // yuxarıdakı xəbər lenti
         ]);
+    }
+
+    /** Domino — kompüterə qarşı çək domino. Onlayn (dostla) rejim ayrıca qurulur. */
+    public function domino(): View
+    {
+        return view('frontend.games.domino', ['leaders' => $this->dominoLeaders(10)]);
+    }
+
+    /** Domino liderləri: ud/uduz sayı (bota qarşı), ən çox udana görə sıralanır */
+    private function dominoLeaders(int $limit = 10): Collection
+    {
+        return GameResult::query()
+            ->where('game', 'domino')
+            ->selectRaw('user_id, SUM(CASE WHEN won = 1 THEN 1 ELSE 0 END) as wins, COUNT(*) as games')
+            ->groupBy('user_id')
+            ->orderByDesc('wins')->orderBy('games')
+            ->limit($limit)
+            ->with('user:id,name')
+            ->get()
+            ->map(function ($r) {
+                $r->wins = (int) $r->wins;
+                $r->losses = (int) $r->games - $r->wins;
+
+                return $r;
+            });
+    }
+
+    /**
+     * Domino nəticəsi: qalib (win) və məğlub (loss) qeyd olunur — liderlər cədvəli (ud/uduz) üçün.
+     * Qalib gələndə balansa xal (gündə məhdud); xal yalnız qonaqlara. Uduzanda yalnız qeyd olunur, xal yox.
+     */
+    public function dominoResult(Request $request): JsonResponse
+    {
+        $data = $request->validate(['result' => ['required', 'in:win,loss']]);
+        $user = $request->user();
+        if (! $user->earnsGamePoints()) {
+            return response()->json(['points' => 0, 'balance' => (float) $user->points, 'message' => 'Bu hesab oyundan xal qazanmır.']);
+        }
+
+        $isWin = $data['result'] === 'win';
+        $points = (float) config('games.domino.bot_win_points', 0.5);
+        $pointsLimit = (int) config('games.domino.bot_win_daily_limit', 5);
+        $dailyCap = (int) config('games.domino.daily_record_cap', 40);
+
+        return DB::transaction(function () use ($user, $isWin, $points, $pointsLimit, $dailyCap) {
+            User::whereKey($user->id)->lockForUpdate()->first(); // eyni anda iki sorğu — təhlükəsiz
+
+            $todayGames = GameResult::where('user_id', $user->id)->where('game', 'domino')
+                ->whereDate('created_at', $this->today())->count();
+            if ($todayGames >= $dailyCap) {
+                return response()->json(['points' => 0, 'balance' => (float) $user->fresh()->points, 'message' => 'Bu günün domino limiti dolub.']);
+            }
+
+            $awarded = 0.0;
+            if ($isWin) {
+                $todayWins = GameResult::where('user_id', $user->id)->where('game', 'domino')->where('won', true)
+                    ->whereDate('created_at', $this->today())->count();
+                if ($todayWins < $pointsLimit) {
+                    User::whereKey($user->id)->increment('points', $points);
+                    \App\Services\Points::log($user->id, $points, 'domino', ['mode' => 'bot']);
+                    $awarded = $points;
+                }
+            }
+            GameResult::create(['user_id' => $user->id, 'game' => 'domino', 'won' => $isWin, 'points' => $awarded]);
+
+            return response()->json(['points' => $awarded, 'balance' => (float) $user->fresh()->points]);
+        });
     }
 
     public function stack(Request $request): View
