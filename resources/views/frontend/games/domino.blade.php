@@ -57,10 +57,25 @@
 
             <div class="col-xl-3">
                 <div class="game-side">
-                    <div class="side-card side-cta">
-                        <h5><i class="fa fa-user-friends me-2 text-primary"></i>Dostla oyun</h5>
-                        <p class="mb-0">Dostunuzu dəvət edib onlayn 101 oynamaq və xal qazanmaq tezliklə əlavə olunacaq.</p>
-                    </div>
+                    @if (auth()->check() && auth()->user()->isVerified())
+                        {{-- Dostla onlayn oyna: saytdakı oyunçular, dəvət göndərmək --}}
+                        <div class="side-card" id="dominoFriends"
+                             data-players-url="{{ route('games.domino.players') }}"
+                             data-invite-url="{{ route('games.domino.invite') }}"
+                             data-cancel-url="{{ route('games.domino.invite.cancel', '__ID__') }}">
+                            <h5><i class="fa fa-user-friends me-2 text-primary"></i>Dostla onlayn oyna</h5>
+                            <div class="np-wait" hidden></div>
+                            <p class="text-muted small np-empty mb-0">Hazırda saytda başqa oyunçu yoxdur.</p>
+                            <ul class="nard-players dom-players"></ul>
+                        </div>
+                    @else
+                        <div class="side-card side-cta">
+                            <h5><i class="fa fa-user-friends me-2 text-primary"></i>Dostla oyun</h5>
+                            <p class="mb-2">Dostunuzu dəvət edib onlayn 101 oynamaq və xal qazanmaq üçün daxil olun və profilinizi təsdiqləyin.</p>
+                            <a href="{{ auth()->check() ? route('verify.telegram') : route('register') }}" class="btn btn-primary w-100 mb-2">{{ auth()->check() ? 'Profili təsdiqlə' : 'Qeydiyyat' }}</a>
+                            @guest<a href="{{ route('login') }}" class="btn btn-ghost-dark w-100">Daxil ol</a>@endguest
+                        </div>
+                    @endif
 
                     <div class="side-card">
                         <h5><i class="fa fa-trophy me-2 text-primary"></i>Liderlər</h5>
@@ -186,4 +201,5 @@ body.dom-no-scroll{overflow:hidden}
 
 @section('js')
 <script src="{{ asset('js/games/domino.js') }}?v=32"></script>
+<script src="{{ asset('js/games/domino-lobby.js') }}?v=1"></script>
 @endsection

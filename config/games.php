@@ -222,7 +222,8 @@ return [
     // Xal yalnız dostla (onlayn) oyunda veriləcək — nərddəki kimi. .env: DOMINO_ENABLED
     'domino' => [
         'enabled' => (bool) env('DOMINO_ENABLED', true),
-        'points_win' => 1,            // dostla oyunda adi qələbə
+        'points_win' => 0.2,          // onlayn (dostla) oyunda qalibə verilən xal
+        'points_loss' => 0.2,         // onlayn (dostla) oyunda uduzandan çıxılan xal (balans 0-dan aşağı düşmür)
         'bot_win_points' => 0.2,      // bota qalib gələndə (101) balansa yazılan xal
         'bot_loss_points' => 0.1,     // bota uduzanda balansdan çıxılan xal (hər uduzmada; 0-dan aşağı düşmür)
         'bot_win_daily_limit' => 5,   // bota qalibiyyətdən gündə neçə dəfə xal verilir (fərma qarşısı)

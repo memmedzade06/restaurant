@@ -236,6 +236,14 @@
      data-decline="{{ route('games.nard.invite.decline', '__ID__') }}"></div>
 <script src="{{ asset('js/games/nard-inbox.js') }}?v=2"></script>
 @endif
+@if (auth()->user()->isVerified() && config('games.domino.enabled'))
+{{-- Domino dəvətləri: saytın istənilən səhifəsində gələn dəvət görünür, qəbul olunan dəvət oyuna aparır --}}
+<div id="dominoInbox" class="nard-inbox domino-inbox" aria-live="polite"
+     data-url="{{ route('games.domino.inbox') }}"
+     data-accept="{{ route('games.domino.invite.accept', '__ID__') }}"
+     data-decline="{{ route('games.domino.invite.decline', '__ID__') }}"></div>
+<script src="{{ asset('js/games/domino-inbox.js') }}?v=1"></script>
+@endif
 @endauth
 @yield('js')
 @auth

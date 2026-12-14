@@ -167,6 +167,27 @@ Route::prefix('oyunlar/nerd')->name('games.nard.')->middleware(['game.enabled:na
 
 /*
 |--------------------------------------------------------------------------
+| İki nəfərlik onlayn domino: dəvətlər və oyun (yalnız təsdiqlənmiş istifadəçilər).
+| Brauzer vəziyyəti tez-tez soruşduğu üçün limitlər yüksəkdir.
+*/
+Route::prefix('oyunlar/domino')->name('games.domino.')->middleware(['auth', 'phone.verified'])
+    ->controller(\App\Http\Controllers\Frontend\DominoOnlineController::class)->group(function () {
+        Route::get('/oyuncular', 'players')->middleware('throttle:poll')->name('players');
+        Route::post('/devet', 'invite')->middleware('throttle:game-action')->name('invite');
+        Route::get('/devetler', 'inbox')->middleware('throttle:poll')->name('inbox');
+        Route::post('/devet/{invite}/qebul', 'accept')->middleware('throttle:game-action')->name('invite.accept');
+        Route::post('/devet/{invite}/redd', 'decline')->middleware('throttle:game-action')->name('invite.decline');
+        Route::post('/devet/{invite}/legv', 'cancel')->middleware('throttle:game-action')->name('invite.cancel');
+        Route::get('/oyun/{match}', 'show')->name('match');
+        Route::get('/oyun/{match}/veziyyet', 'state')->middleware('throttle:poll')->name('match.state');
+        Route::post('/oyun/{match}/gedis', 'play')->middleware('throttle:game-action')->name('match.play');
+        Route::post('/oyun/{match}/cek', 'draw')->middleware('throttle:game-action')->name('match.draw');
+        Route::post('/oyun/{match}/pas', 'pass')->middleware('throttle:game-action')->name('match.pass');
+        Route::post('/oyun/{match}/teslim', 'resign')->middleware('throttle:game-action')->name('match.resign');
+    });
+
+/*
+|--------------------------------------------------------------------------
 | Oyunlar — hamı oynaya bilər; xal və hədiyyələr təsdiqlənmiş istifadəçilərə
 |--------------------------------------------------------------------------
 */
