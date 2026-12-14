@@ -68,7 +68,7 @@ class GameController extends Controller
 
     /**
      * Domino nəticəsi: qalib (win) və məğlub (loss) qeyd olunur — liderlər cədvəli (ud/uduz) üçün.
-     * Qalib gələndə balansa xal (gündə məhdud); xal yalnız qonaqlara. Uduzanda yalnız qeyd olunur, xal yox.
+     * Qalib gələndə balansa xal (gündə məhdud); xal yalnız qonaqlara. Uduzanda balansdan bot_loss_points çıxılır (hər uduzmada; 0-dan aşağı düşmür).
      */
     public function dominoResult(Request $request): JsonResponse
     {
@@ -80,11 +80,12 @@ class GameController extends Controller
 
         $isWin = $data['result'] === 'win';
         $points = (float) config('games.domino.bot_win_points', 0.5);
+        $lossDeduct = (float) config('games.domino.bot_loss_points', 0.1);
         $pointsLimit = (int) config('games.domino.bot_win_daily_limit', 5);
         $dailyCap = (int) config('games.domino.daily_record_cap', 40);
 
-        return DB::transaction(function () use ($user, $isWin, $points, $pointsLimit, $dailyCap) {
-            User::whereKey($user->id)->lockForUpdate()->first(); // eyni anda iki sorğu — təhlükəsiz
+        return DB::transaction(function () use ($user, $isWin, $points, $lossDeduct, $pointsLimit, $dailyCap) {
+            $locked = User::whereKey($user->id)->lockForUpdate()->first(); // eyni anda iki sorğu — təhlükəsiz
 
             $todayGames = GameResult::where('user_id', $user->id)->where('game', 'domino')
                 ->whereDate('created_at', $this->today())->count();
@@ -100,6 +101,14 @@ class GameController extends Controller
                     User::whereKey($user->id)->increment('points', $points);
                     \App\Services\Points::log($user->id, $points, 'domino', ['mode' => 'bot']);
                     $awarded = $points;
+                }
+            } else {
+                // uduzma — balansdan çıx (0-dan aşağı düşməsin)
+                $deduct = min($lossDeduct, (float) $locked->points);
+                if ($deduct > 0) {
+                    User::whereKey($user->id)->decrement('points', $deduct);
+                    \App\Services\Points::log($user->id, -$deduct, 'domino', ['mode' => 'bot', 'result' => 'loss']);
+                    $awarded = -$deduct;
                 }
             }
             GameResult::create(['user_id' => $user->id, 'game' => 'domino', 'won' => $isWin, 'points' => $awarded]);

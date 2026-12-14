@@ -88,7 +88,8 @@
                             <li>Uyğun daşınız yoxdursa <b>bazardan çəkin</b>. İki nəfərlik oyunda bazarda <b>son 2 daş qalır</b> (çəkilmir) — o zaman <b>pas</b> verilir.</li>
                             <li>İki tərəf də bağlananda <b>az xallı</b> udur; bərabərdirsə xal yazılmır.</li>
                             <li>Növbənizdə <b>30 saniyə</b> gediş etməsəniz, oyun dayanır.</li>
-                            <li>Bota qalib gələndə (101 xala ilk siz çatanda) balansınıza <b>+0,5 xal</b> yazılır — gündə məhdud sayda (daxil olmaq lazımdır).</li>
+                            <li>Bota qalib gələndə (101 xala ilk siz çatanda) balansınıza <b>+0,2 xal</b> yazılır — gündə ilk 5 qələbə üçün (daxil olmaq lazımdır).</li>
+                            <li>Bota uduzanda balansınızdan <b>0,1 xal</b> çıxılır (hər uduzmada; balans 0-dan aşağı düşmür).</li>
                         </ul>
                     </div>
                     <button type="button" id="domRestart" class="btn btn-ghost-dark w-100"><i class="fa fa-redo me-2"></i>Yeni oyun</button>
@@ -184,5 +185,5 @@ body.dom-no-scroll{overflow:hidden}
 @endsection
 
 @section('js')
-<script src="{{ asset('js/games/domino.js') }}?v=31"></script>
+<script src="{{ asset('js/games/domino.js') }}?v=32"></script>
 @endsection

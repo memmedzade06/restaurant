@@ -36,7 +36,7 @@
   var S = null;        // cari əlin vəziyyəti
   var picking = null;  // iki uca uyğun gələn daş seçiləndə
   var busy = false;
-  // Orta səviyyəli bot: rəqibin hansı dəyərlərdən "boş" olduğunu pas/gedişlərdən izləyir (əlinə baxmır)
+  // Güclü bot: rəqibin boş dəyərlərini izləyir, bloklama/qıtlığa üstünlük verir, öz çevikliyini qoruyur (əlinə baxmır)
   var oppVoid = { 0: false, 1: false, 2: false, 3: false, 4: false, 5: false, 6: false };
   function resetOppVoid() { for (var v = 0; v <= 6; v++) oppVoid[v] = false; }
 
@@ -207,7 +207,7 @@
     afterMove();
   }
 
-  // Orta səviyyəli qiymətləndirmə: bir gediş nə qədər yaxşıdır (böyük = yaxşı)
+  // Güclü qiymətləndirmə: bir gediş nə qədər yaxşıdır (böyük = yaxşı)
   function scoreBotMove(t, side) {
     var score = 0;
     var empty = !S.chain.length;
@@ -221,24 +221,26 @@
     }
 
     // 1) Bloklama: hər iki uc rəqibin boş dəyəridirsə — pas verməyə məcbur olur (ən güclü)
-    if (!empty && oppVoid[outer] && oppVoid[otherEnd]) score += 60;
-    if (oppVoid[outer]) score += 18;                 // yeni ucu rəqibin boş rənginə çevir — təzyiq
+    if (!empty && oppVoid[outer] && oppVoid[otherEnd]) score += 80;
+    if (oppVoid[outer]) score += 24;                 // yeni ucu rəqibin boş rənginə çevir — təzyiq
+    if (!empty && oppVoid[otherEnd]) score += 10;    // o biri uc da rəqibə bağlıdırsa — əlavə təzyiq
 
     // 2) Qıtlıq: yeni uc dəyəri az qalıbsa, rəqib ona çətin cavab verir
     var uns = empty ? Math.min(unseenOf(t[0]), unseenOf(t[1])) : unseenOf(outer);
-    score += (8 - uns) * 2.2;
+    score += (8 - uns) * 3.0;
 
     // 3) Öz çevikliyini saxla: yaratdığın ucu özün hələ də tuta bilirsənmi
     var backup = empty ? 0 : (handCount(S.bot, outer) - (t[0] === outer || t[1] === outer ? 1 : 0));
-    if (backup > 0) score += 4;
+    if (backup > 0) score += 5;
+    else if (!empty) score -= 10;                    // cavabı qalmayan uc yaratma — özün ilişə bilərsən
     if (!empty && outer === otherEnd) score -= 6;    // hər iki ucu eyni etmə — çevikliyi azaldır
 
     // 4) Ağır daşı və qoşanı boşalt (xüsusən son mərhələdə) — bloklanmada az xal qalsın
     var endgame = S.bone.length <= RESERVE || S.bot.length <= 4;
-    score += pip(t) * (endgame ? 0.9 : 0.5);
-    if (isDouble(t)) score += 6 + (endgame ? pip(t) * 0.4 : 0);
+    score += pip(t) * (endgame ? 1.1 : 0.5);
+    if (isDouble(t)) score += 6 + (endgame ? pip(t) * 0.5 : 0);
 
-    score += Math.random() * 1.5;                     // yüngül təsadüfilik — təbii görünsün
+    score += Math.random() * 0.4;                     // çox yüngül təsadüfilik — tam proqnozlaşan olmasın
     return score;
   }
 
@@ -382,6 +384,7 @@
       if (!d) return;
       var noteEl = resultEl.querySelector(".dom-result-note");
       if (d.points > 0) noteEl.textContent += "  ✅ Balansınıza +" + d.points + " xal əlavə olundu.";
+      else if (d.points < 0) noteEl.textContent += "  ➖ Balansınızdan " + Math.abs(d.points) + " xal çıxıldı.";
       else if (d.message) noteEl.textContent += "  (" + d.message + ")";
     }).catch(function () {});
   }

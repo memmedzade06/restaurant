@@ -18,6 +18,7 @@ return [
     'per_day' => (int) env('MARKET_PER_DAY', 1),            // bir istifadəçi gündə neçə hədiyyə ala bilər (Bakı vaxtı ilə gün)
     'small_max' => 3,                                        // bu qədər xala qədər olan hədiyyə yarım sayılır: 1 hədiyyənin yerinə 2 dənə seçmək olar
     'min_bill' => 10,                                        // hədiyyədən istifadə üçün minimal masa hesabı (AZN) — qaydalarda göstərilir
+    'max_cost' => 10,                                        // marketdə yalnız bu qədər xala (1 xal = 1 AZN) qədər olan hədiyyələr görünür; 0 = limitsiz
 
     // Menyudan (config/market_menu.php) markete düşməyən kateqoriyalar — adı ilə; sinxronizasiyadan sonra da gizli qalır
     'menu_exclude' => ['Kabablar', 'Kombo Menyu', 'Şorbalar (YARI)', 'Qazan Yemekleri (YARI)'],

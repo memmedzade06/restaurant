@@ -38,9 +38,12 @@ class MarketController extends Controller
                 && (empty($c['only']) || preg_match($c['only'], $i['label']));
         });
 
+        $maxCost = (float) config('market.max_cost', 0);
+
         return $featured->concat($menu)
             ->map(fn ($i) => $i + ['cost' => 0, 'icon' => 'fa-utensils', 'desc' => '', 'image' => null])
             ->filter(fn ($i) => (float) $i['cost'] > 0)
+            ->when($maxCost > 0, fn ($c) => $c->filter(fn ($i) => (float) $i['cost'] <= $maxCost))
             ->keyBy('key')
             ->all();
     }
