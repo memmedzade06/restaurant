@@ -118,7 +118,7 @@ class DominoOnlineController extends Controller
             $match = DominoMatch::create([
                 'player0_id' => $invite->from_user_id,
                 'player1_id' => $me->id,
-                'state' => DominoRules::newMatch(),
+                'state' => $this->withDeadline(DominoRules::newMatch()),
                 'player0_seen_at' => now(),
                 'player1_seen_at' => now(),
             ]);
@@ -174,6 +174,12 @@ class DominoOnlineController extends Controller
         $match = DB::transaction(function () use ($match, $seat) {
             $match = DominoMatch::whereKey($match->id)->lockForUpdate()->first();
             $match->forceFill(["player{$seat}_seen_at" => now()]);
+            // növbə vaxtı bitibsə — növbədəki oyunçu uduzur (server qərar verir)
+            $st = $match->state;
+            if ($match->isPlaying() && ($st['turn'] ?? null) !== null && isset($st['deadline']) && now()->timestamp > (int) $st['deadline']) {
+                $match->state = DominoRules::resign($st, (int) $st['turn']);
+                $this->finalize($match, 'timeout');
+            }
             // rəqib çoxdan səhifədə deyilsə — oyundan çıxmış sayılır, qalan oyunçu qalib gəlir
             $oppSeen = $match->{'player' . (1 - $seat) . '_seen_at'};
             if ($match->isPlaying() && $oppSeen && $oppSeen->lt(now()->subSeconds(DominoMatch::SEEN_TIMEOUT))) {
@@ -248,6 +254,9 @@ class DominoOnlineController extends Controller
             $s = $change($match->state, $seat);
             if ($s === null) {
                 return response()->json(['message' => 'Bu gediş mümkün deyil.'] + $this->payload($match, $seat), 422);
+            }
+            if (empty($s['over'])) {
+                $s = $this->withDeadline($s); // növbə dəyişdi — vaxtı yenilə
             }
             $match->state = $s;
             $match->version++;
@@ -337,6 +346,9 @@ class DominoOnlineController extends Controller
         $v['version'] = $match->version;
         $v['status'] = $match->status;
         $v['oppOnline'] = $oppSeen && $oppSeen->gt(now()->subSeconds(20));
+        $v['turnSeconds'] = ($match->isPlaying() && ($s['turn'] ?? null) !== null && isset($s['deadline']))
+            ? max(0, (int) $s['deadline'] - now()->timestamp)
+            : null;
         $v['result'] = $match->isPlaying() ? null : [
             'won' => (int) $match->winner === $seat,
             'reason' => $match->end_reason,
@@ -344,6 +356,18 @@ class DominoOnlineController extends Controller
         ];
 
         return $v;
+    }
+
+    /** Növbə vaxtını (deadline) vəziyyətə yaz: oyun davam edirsə və növbə varsa */
+    private function withDeadline(array $s): array
+    {
+        if (empty($s['over']) && ($s['turn'] ?? null) !== null) {
+            $s['deadline'] = now()->timestamp + (int) config('games.domino.turn_seconds', 30);
+        } else {
+            unset($s['deadline']);
+        }
+
+        return $s;
     }
 
     /** Hazırda oyunda olan istifadəçilər */

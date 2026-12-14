@@ -242,6 +242,13 @@
      data-url="{{ route('games.domino.inbox') }}"
      data-accept="{{ route('games.domino.invite.accept', '__ID__') }}"
      data-decline="{{ route('games.domino.invite.decline', '__ID__') }}"></div>
+<style>
+/* Domino dəvət bildirişi — ekranın aşağı-ortasında, simmetrik */
+#dominoInbox{position:fixed;left:50%;right:auto;top:auto;bottom:22px;transform:translateX(-50%);z-index:1080;display:flex;flex-direction:column;align-items:center;gap:10px;width:auto;max-width:94vw;margin:0;padding:0}
+#dominoInbox .ni-card{margin:0;width:100%;max-width:440px;text-align:center}
+#dominoInbox .ni-actions{justify-content:center}
+@media (max-width:560px){#dominoInbox{bottom:14px;width:94vw}}
+</style>
 <script src="{{ asset('js/games/domino-inbox.js') }}?v=1"></script>
 @endif
 @endauth

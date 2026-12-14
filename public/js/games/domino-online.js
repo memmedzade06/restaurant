@@ -23,6 +23,9 @@
   var passBtn = document.getElementById("doPass");
   var endsEl = document.getElementById("doEnds");
   var resultEl = document.getElementById("doResult");
+  var timerEl = document.getElementById("doTimer");
+  var fullBtn = document.getElementById("doFull");
+  var deadlineAt = 0; // cari növbənin bitmə vaxtı (lokal saat, ms)
 
   var ver = -1;          // son göstərilən versiya
   var lastRound = 0;     // son göstərilən əl nömrəsi (keçən əl bildirişi üçün)
@@ -76,8 +79,11 @@
   /* ---------- Render ---------- */
   function render(s) {
     if (!s) return;
-    if (s.version === ver && !picking) { /* yalnız növbə/online nişanı dəyişə bilər */ }
     ver = s.version;
+    // serverdən gələn qalan saniyəyə görə lokal sayğacı sinxronla
+    if (typeof s.turnSeconds === "number" && s.turn !== null) {
+      deadlineAt = Date.now() + s.turnSeconds * 1000;
+    }
 
     if (oppCountEl) oppCountEl.textContent = s.oppCount;
     if (boneEl) boneEl.textContent = s.bone;
@@ -101,24 +107,59 @@
     renderStatus(s);
 
     if (s.status !== "playing" && s.result) showResult(s);
+    updateTimer();
   }
 
-  // Lövhə — sadə üfüqi axın (sətirlərə sığışır); açıq uclar işıqlanır
+  // Lövhə — botdakı kimi "ilan" düzülüşü: daşlar bitişik gedir, kənara çatanda
+  // şaquli künc daşı ilə aşağı dönür. Seçilmiş daşın qoyulacağı uc(lar) işıqlanır.
   function renderBoard(s) {
-    if (!s.chain || !s.chain.length) { boardEl.innerHTML = '<div class="do-empty">Lövhə boşdur</div>'; return; }
-    var html = "";
-    for (var i = 0; i < s.chain.length; i++) {
-      var t = s.chain[i];
-      var cls = isDouble(t) ? " vert" : "";
-      var endCls = "";
-      if (picking && s.turn === 0) {
-        if (i === 0) endCls += " end-l";
-        if (i === s.chain.length - 1) endCls += " end-r";
+    var chain = s.chain || [];
+    var n = chain.length;
+    if (!n) { boardEl.innerHTML = '<div class="do-empty">Lövhə boşdur</div>'; boardEl.style.height = ""; return; }
+    var last = n - 1;
+    var mobile = (window.innerWidth || 1000) < 560;
+    var PAD = 6, GAP = 1;
+    var L = mobile ? 52 : 72;   // yataq daşın uzunluğu (botdakı kimi)
+    var T = mobile ? 26 : 36;   // yataq daşın eni (botdakı kimi)
+    var BAND = L;
+    var BW = Math.max(T + 10, (boardEl.clientWidth || 900) - PAD * 2);
+    var x = 0, y = 0, dir = 1;
+    var out = "";
+    function endCls(gi) {
+      var c = "";
+      if (picking) {
+        if (gi === 0 && picking.sides.indexOf("left") > -1) c += " end-l";
+        if (gi === last && picking.sides.indexOf("right") > -1) c += " end-r";
       }
-      html += '<span class="dom-tile laid' + cls + (isDouble(t) ? " dbl" : "") + endCls + '">' +
-        halfHTML(t[0]) + '<span class="dom-div"></span>' + halfHTML(t[1]) + "</span>";
+      return c;
     }
-    boardEl.innerHTML = html;
+    function put(tile, left, top, vert, gi) {
+      return '<span class="dom-tile laid' + (vert ? " vert" : "") + (isDouble(tile) ? " dbl" : "") + endCls(gi) +
+        '" style="left:' + (left + PAD) + 'px;top:' + top + 'px">' +
+        halfHTML(tile[0]) + '<span class="dom-div"></span>' + halfHTML(tile[1]) + "</span>";
+    }
+    for (var i = 0; i < n; i++) {
+      var t = chain[i];
+      var wantW = isDouble(t) ? T : L;
+      var fitRow = dir === 1 ? (x + wantW <= BW - T) : (x - wantW >= T);
+      if (!fitRow) {
+        var cx = dir === 1 ? Math.min(x, BW - T) : Math.max(0, x - T);
+        out += put(t, cx, y + T, true, i);
+        y += L + (L - T) / 2;
+        dir = -dir;
+        x = dir === 1 ? (cx + T) : cx;
+        continue;
+      }
+      var vert = isDouble(t);
+      var w = vert ? T : L;
+      var left = dir === 1 ? x : (x - w);
+      var top = y + (BAND - (vert ? L : T)) / 2;
+      var disp = dir === 1 ? t : [t[1], t[0]]; // sola gedəndə daş çevrilir ki, uclar uyğun gəlsin
+      out += put(disp, left, top, vert, i);
+      x = dir === 1 ? (x + w + GAP) : (x - w - GAP);
+    }
+    boardEl.innerHTML = out;
+    boardEl.style.height = (y + L + T + 4) + "px";
   }
 
   function renderHand(s) {
@@ -135,25 +176,16 @@
   function renderActions(s) {
     drawBtn.hidden = !(s.turn === 0 && s.canDraw && !finished);
     passBtn.hidden = !(s.turn === 0 && s.canPass && !finished);
-    // uc seçimi
-    if (picking) {
-      endsEl.hidden = false;
-      var sides = picking.sides;
-      var html = '<span>Hansı uca?</span>';
-      if (sides.indexOf("left") > -1) html += '<button type="button" data-side="left">Sol (' + s.left + ')</button>';
-      if (sides.indexOf("right") > -1) html += '<button type="button" data-side="right">Sağ (' + s.right + ')</button>';
-      html += '<button type="button" class="dom-ends-x" data-side="cancel">Ləğv</button>';
-      endsEl.innerHTML = html;
-    } else {
-      endsEl.hidden = true;
-      endsEl.innerHTML = "";
-    }
+    // Sol/Sağ paneli yoxdur — daşı seçib lövhədə işıqlanan uca klikləyirsiniz (botdakı kimi)
+    endsEl.hidden = true;
+    endsEl.innerHTML = "";
   }
 
   function renderStatus(s) {
     if (finished) return;
     if (s.turn === 0) {
-      if (s.canDraw) msg("Uyğun daşınız yoxdur — bazardan çəkin.");
+      if (picking) msg("İşıqlanan uca klikləyin (başqa daş da seçə bilərsiniz).");
+      else if (s.canDraw) msg("Uyğun daşınız yoxdur — bazardan çəkin.");
       else if (s.canPass) msg("Nə daşınız var, nə bazar — pas verin.");
       else msg("Sizin növbənizdir — daş seçin.");
     } else if (s.turn === 1) {
@@ -176,6 +208,7 @@
     }
     if (r.reason === "resigned") note += r.won ? " Rəqib təslim oldu." : " Siz təslim oldunuz.";
     if (r.reason === "left") note += r.won ? " Rəqib oyundan çıxdı." : "";
+    if (r.reason === "timeout") note += r.won ? " Rəqib vaxtında gediş etmədi." : " Vaxtında gediş etmədiniz.";
     if (r.points > 0) note += "  ✅ Balansınıza +" + r.points + " xal.";
     else if (r.points < 0) note += "  ➖ Balansınızdan " + Math.abs(r.points) + " xal çıxıldı.";
     resultEl.querySelector(".dom-result-title").textContent = title;
@@ -188,26 +221,53 @@
     var btn = e.target.closest(".dom-pick.ok");
     if (!btn || finished) return;
     var idx = +btn.dataset.idx;
+    var s = window.__doLast;
     var p = null;
-    (window.__doLast && window.__doLast.playable || []).forEach(function (x) { if (x.index === idx) p = x; });
+    (s && s.playable || []).forEach(function (x) { if (x.index === idx) p = x; });
     if (!p) return;
-    if (p.sides.length === 1) {
-      sendPlay(idx, p.sides[0]);
+    if (picking && picking.index === idx) { picking = null; render(s); return; } // təkrar klik — ləğv
+    // botdakı kimi: yalnız hər iki uca uyğun VƏ uclar fərqli olanda seçim istənir; əks halda avtomatik qoyulur
+    if (p.sides.length >= 2 && s.left !== s.right) {
+      picking = {index: idx, sides: p.sides}; // lövhədə işıqlanan uca klikləyin
+      render(s);
     } else {
-      picking = {index: idx, sides: p.sides};
-      render(window.__doLast);
+      sendPlay(idx, p.sides[0]);
     }
   });
 
-  endsEl.addEventListener("click", function (e) {
-    var b = e.target.closest("button[data-side]");
-    if (!b || !picking) return;
-    var side = b.dataset.side;
-    var idx = picking.index;
-    picking = null;
-    if (side === "cancel") { render(window.__doLast); return; }
-    sendPlay(idx, side);
+  // Lövhədə işıqlanan uca klik — daşı ora qoy (botdakı kimi)
+  boardEl.addEventListener("click", function (e) {
+    if (!picking || finished) return;
+    var el = e.target.closest(".dom-tile.end-l, .dom-tile.end-r");
+    if (!el) return;
+    var side = el.classList.contains("end-r") ? "right" : "left";
+    if (picking.sides.indexOf(side) < 0) side = picking.sides[0];
+    sendPlay(picking.index, side);
   });
+
+  // Tam ekran rejimi
+  if (fullBtn) fullBtn.addEventListener("click", function () {
+    var on = root.classList.toggle("is-full");
+    document.body.classList.toggle("dom-no-scroll", on);
+    fullBtn.innerHTML = on ? '<i class="fa fa-compress"></i>' : '<i class="fa fa-expand"></i>';
+    if (window.__doLast) renderBoard(window.__doLast); // yeni enə görə yenidən çək
+  });
+
+  // Növbə sayğacı — hər çeyrək saniyədə yenilənir; vaxt bitəndə serveri soruşur (server qərar verir)
+  function updateTimer() {
+    if (!timerEl) return;
+    var s = window.__doLast;
+    if (finished || !s || s.turn === null || typeof s.turnSeconds !== "number") {
+      timerEl.textContent = ""; timerEl.classList.remove("warn"); return;
+    }
+    var rem = Math.max(0, Math.ceil((deadlineAt - Date.now()) / 1000));
+    timerEl.textContent = (s.turn === 0 ? "Sizin vaxtınız: " : "Rəqibin vaxtı: ") + rem + " san";
+    timerEl.classList.toggle("warn", rem <= 10);
+    if (rem <= 0 && Date.now() - (updateTimer._last || 0) > 1600) { updateTimer._last = Date.now(); poll(); }
+  }
+  setInterval(updateTimer, 250);
+
+  // (Sol/Sağ paneli yoxdur — uc seçimi lövhədə işıqlanan uca klikləməklə olur)
 
   drawBtn.addEventListener("click", function () { act(D.drawUrl); });
   passBtn.addEventListener("click", function () { act(D.passUrl); });
@@ -217,6 +277,36 @@
     if (finished) return;
     if (confirm("Təslim olmaq istədiyinizə əminsiniz? Oyunu uduzacaqsınız.")) act(D.resignUrl);
   });
+
+  // Yenidən oyna — eyni rəqibə dərhal yeni dəvət göndər, qəbul olunanda yeni oyuna keç
+  var rematchBtn = document.getElementById("doRematch");
+  var rematchPoll = null;
+  function rematchNote(t) { var n = resultEl.querySelector(".dom-result-note"); if (n) n.textContent = t; }
+  if (rematchBtn) rematchBtn.addEventListener("click", async function () {
+    rematchBtn.disabled = true;
+    rematchBtn.innerHTML = '<i class="fa fa-spinner fa-spin me-2"></i>Dəvət göndərilir…';
+    var r = await post(D.inviteUrl, {user_id: +D.oppId});
+    if (!r || !r.invite) {
+      rematchBtn.disabled = false;
+      rematchBtn.innerHTML = '<i class="fa fa-redo me-2"></i>Yenidən oyna';
+      rematchNote((r && r.message) || "Dəvət göndərilmədi — rəqib saytda olmaya bilər.");
+      return;
+    }
+    rematchBtn.innerHTML = '<i class="fa fa-spinner fa-spin me-2"></i>Rəqib gözlənilir…';
+    rematchPoll = setInterval(checkRematch, 2000);
+    checkRematch();
+  });
+  async function checkRematch() {
+    var d = await get(D.inboxUrl);
+    if (!d || !d.outgoing) return;
+    var o = d.outgoing;
+    if (o.status === "accepted" && o.match_url) { clearInterval(rematchPoll); location.href = o.match_url; return; }
+    if (o.status === "declined" || o.status === "expired" || o.status === "cancelled") {
+      clearInterval(rematchPoll);
+      if (rematchBtn) { rematchBtn.disabled = false; rematchBtn.innerHTML = '<i class="fa fa-redo me-2"></i>Yenidən oyna'; }
+      rematchNote(o.status === "declined" ? "Rəqib dəvəti rədd etdi." : "Dəvətin vaxtı keçdi.");
+    }
+  }
 
   async function sendPlay(idx, side) {
     picking = null;

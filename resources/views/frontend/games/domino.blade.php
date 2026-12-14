@@ -13,6 +13,14 @@
 <section class="section pt-4 games-scene">
     <div class="container">
         @include('frontend.games._topbar')
+
+        {{-- İki seçim: bot ilə və ya digər istifadəçi ilə oyna --}}
+        <div class="dom-mode-tabs" id="domModeTabs">
+            <button type="button" class="dom-mode-btn active" data-target="domBotPane"><i class="fa fa-robot me-2"></i>Bot ilə oyna</button>
+            <button type="button" class="dom-mode-btn" data-target="domOnlinePane"><i class="fa fa-user-friends me-2"></i>Digər istifadəçi ilə oyna</button>
+        </div>
+
+        <div id="domBotPane" class="dom-pane">
         <div class="row g-4">
             <div class="col-xl-9">
                 <div id="domino" class="dom" data-mode="bot"
@@ -57,26 +65,6 @@
 
             <div class="col-xl-3">
                 <div class="game-side">
-                    @if (auth()->check() && auth()->user()->isVerified())
-                        {{-- Dostla onlayn oyna: saytdakı oyunçular, dəvət göndərmək --}}
-                        <div class="side-card" id="dominoFriends"
-                             data-players-url="{{ route('games.domino.players') }}"
-                             data-invite-url="{{ route('games.domino.invite') }}"
-                             data-cancel-url="{{ route('games.domino.invite.cancel', '__ID__') }}">
-                            <h5><i class="fa fa-user-friends me-2 text-primary"></i>Dostla onlayn oyna</h5>
-                            <div class="np-wait" hidden></div>
-                            <p class="text-muted small np-empty mb-0">Hazırda saytda başqa oyunçu yoxdur.</p>
-                            <ul class="nard-players dom-players"></ul>
-                        </div>
-                    @else
-                        <div class="side-card side-cta">
-                            <h5><i class="fa fa-user-friends me-2 text-primary"></i>Dostla oyun</h5>
-                            <p class="mb-2">Dostunuzu dəvət edib onlayn 101 oynamaq və xal qazanmaq üçün daxil olun və profilinizi təsdiqləyin.</p>
-                            <a href="{{ auth()->check() ? route('verify.telegram') : route('register') }}" class="btn btn-primary w-100 mb-2">{{ auth()->check() ? 'Profili təsdiqlə' : 'Qeydiyyat' }}</a>
-                            @guest<a href="{{ route('login') }}" class="btn btn-ghost-dark w-100">Daxil ol</a>@endguest
-                        </div>
-                    @endif
-
                     <div class="side-card">
                         <h5><i class="fa fa-trophy me-2 text-primary"></i>Liderlər</h5>
                         @if ($leaders->isEmpty())
@@ -111,12 +99,44 @@
                 </div>
             </div>
         </div>
+        </div>{{-- /#domBotPane --}}
+
+        {{-- Onlayn (digər istifadəçi ilə) rejim --}}
+        <div id="domOnlinePane" class="dom-pane" hidden>
+            <div class="row g-4 justify-content-center">
+                <div class="col-xl-7 col-lg-9">
+                    @if (auth()->check() && auth()->user()->isVerified())
+                        <div class="side-card" id="dominoFriends"
+                             data-players-url="{{ route('games.domino.players') }}"
+                             data-invite-url="{{ route('games.domino.invite') }}"
+                             data-cancel-url="{{ route('games.domino.invite.cancel', '__ID__') }}">
+                            <h5><i class="fa fa-user-friends me-2 text-primary"></i>Saytdakı oyunçular</h5>
+                            <p class="text-muted small mb-3">Onlayn oyunçunu seçib dəvət göndərin. Qalib <b>+{{ \App\Services\Referrals::format(config('games.domino.points_win')) }} xal</b>, uduzan <b>−{{ \App\Services\Referrals::format(config('games.domino.points_loss')) }} xal</b>.</p>
+                            <div class="np-wait" hidden></div>
+                            <p class="text-muted small np-empty mb-0">Hazırda saytda başqa oyunçu yoxdur. Dostunuz da bu səhifəni açsın.</p>
+                            <ul class="nard-players dom-players"></ul>
+                        </div>
+                    @else
+                        <div class="side-card side-cta text-center">
+                            <h5><i class="fa fa-user-friends me-2 text-primary"></i>Digər istifadəçi ilə oyna</h5>
+                            <p class="mb-3">Başqa oyunçunu dəvət edib onlayn 101 oynamaq və xal qazanmaq üçün daxil olun və profilinizi təsdiqləyin.</p>
+                            <a href="{{ auth()->check() ? route('verify.telegram') : route('register') }}" class="btn btn-primary px-4 mb-2">{{ auth()->check() ? 'Profili təsdiqlə' : 'Qeydiyyat' }}</a>
+                            @guest<a href="{{ route('login') }}" class="btn btn-ghost-dark px-4">Daxil ol</a>@endguest
+                        </div>
+                    @endif
+                </div>
+            </div>
+        </div>
     </div>
 </section>
 @endsection
 
 @section('css')
 <style>
+.dom-mode-tabs{display:flex;gap:10px;justify-content:center;margin-bottom:18px;flex-wrap:wrap}
+.dom-mode-btn{background:rgba(0,0,0,.2);color:#e7f5ee;border:1px solid rgba(255,214,138,.25);border-radius:999px;padding:10px 22px;font-weight:700;cursor:pointer;transition:all .15s;font-size:15px}
+.dom-mode-btn:hover{background:rgba(0,0,0,.35)}
+.dom-mode-btn.active{background:#ffd68a;color:#0a2e22;border-color:#ffd68a}
 .dom{background:linear-gradient(160deg,#0f3d2e,#0a2e22);border-radius:18px;padding:18px;color:#fff;box-shadow:0 18px 40px rgba(0,0,0,.25)}
 .dom-top{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:700;font-size:14px;margin-bottom:12px;flex-wrap:wrap}
 .dom-top b{color:#ffd68a}
@@ -202,4 +222,18 @@ body.dom-no-scroll{overflow:hidden}
 @section('js')
 <script src="{{ asset('js/games/domino.js') }}?v=32"></script>
 <script src="{{ asset('js/games/domino-lobby.js') }}?v=1"></script>
+<script>
+(function () {
+    var tabs = document.getElementById('domModeTabs');
+    if (!tabs) return;
+    var bot = document.getElementById('domBotPane'), online = document.getElementById('domOnlinePane');
+    tabs.addEventListener('click', function (e) {
+        var b = e.target.closest('.dom-mode-btn'); if (!b) return;
+        tabs.querySelectorAll('.dom-mode-btn').forEach(function (x) { x.classList.toggle('active', x === b); });
+        var t = b.dataset.target;
+        if (bot) bot.hidden = (t !== 'domBotPane');
+        if (online) online.hidden = (t !== 'domOnlinePane');
+    });
+})();
+</script>
 @endsection
