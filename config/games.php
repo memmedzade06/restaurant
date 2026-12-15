@@ -243,7 +243,7 @@ return [
     // Xəritə savaşı: oyunçular komanda yaradır (adını özləri yazır), suallara cavab verib xəritədə bölgə tutur.
     // Həftə bazar ertəsi 00:00-da (Bakı vaxtı) başlayır; bazar günü bitəndə ən çox bölgəsi olan komanda qalib gəlir.
     'map' => [
-        'enabled' => (bool) env('MAP_ENABLED', true),
+        'enabled' => (bool) env('MAP_ENABLED', false),
         'attacks_per_day' => (int) env('MAP_ATTACKS_PER_DAY', 10),  // bir oyunçu gündə neçə hücum edə bilər
         'questions_per_attack' => 3,                                // hər hücumda neçə sual
         'seconds' => (int) env('MAP_SECONDS', 5),                   // hər suala cavab vaxtı

@@ -6,7 +6,7 @@
     <div class="container">
         <span class="eyebrow">Oyunlar</span>
         <h1>Domino 101</h1>
-        <p>Klassik çək domino — kompüterə qarşı. Rəqibdən <b>101 xal</b> topla və qalib gəl. Tezliklə dostla onlayn oyun da!</p>
+        <p>Klassik çək domino — kompüterə qarşı və ya dostla onlayn. Rəqibdən <b>101 xal</b> topla və qalib gəl.</p>
     </div>
 </section>
 
